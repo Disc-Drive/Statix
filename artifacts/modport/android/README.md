@@ -24,8 +24,23 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- Installed-app icons accompany app names in game cards, app filters, target
+  selectors, mod details, and recomp/download listings. Uninstalled releases use
+  Android's default app icon; Modport does not invent package artwork.
+- Recomp browsing uses Recompa's public `https://recompa.app/index.json` catalog.
+  Search by game/author and filter by original platform and port type. Cached
+  listings remain available offline; a failed refresh leaves the cache intact.
+- Recomp APKs download directly from the author's GitHub release using Android's
+  Download Manager, with background progress, completion notifications, and
+  cancellation/removal. Downloads live in Modport's app-specific external storage.
+- **Verify & open APK** checks the catalog SHA-256, expected package name, and
+  signer certificate when supplied, then opens Android's package installer.
+  Android may ask the user to allow installs from Modport. No silent installs.
+  Game-data requirements are displayed on the release page.
+- Routine scans and dashboard changes no longer show success dialogs. Normal
+  confirmations use short messages; actionable failures still show their details.
 - A customizable Home dashboard: show or hide ROM collection, installed games,
-  mod library, catalog sources, and quick actions. Choices persist across launches;
+  mod library, catalog sources, recomps, and quick actions. Choices persist across launches;
   hiding a section never disables the feature or deletes its data.
 - Read-only, recursive ROM scans using Android's folder picker, including readable
   SD-card folders. Save multiple roots, rescan, forget cached results, search by
@@ -59,7 +74,7 @@ must support external file-based mods, and the user must select its documented
 mod folder and follow the author's activation instructions. Copying a file does
 not prove the game loaded a mod. The APK never labels a game as verified compatible.
 
-- No APK modification, app installation, binary patch application (IPS/BPS/xdelta),
+- No APK modification, silent app installation, binary patch application (IPS/BPS/xdelta),
   script execution, root, Shizuku, or protected app-storage bypass.
 - Android normally blocks access to other apps' `Android/data` and `Android/obb`
   on recent versions. Modport refuses these destinations explicitly.
@@ -67,7 +82,8 @@ not prove the game loaded a mod. The APK never labels a game as verified compati
 - Limits: 256 MiB compressed/expanded total, 128 MiB per file, 2,000 files.
 - Existing files are never overwritten, so replacing game files is not supported.
 - No built-in fictional marketplace. Supply a real source or import your own
-  packages. No copyrighted games or mod archives are bundled.
+  ZIP packages for mods; recomps use the built-in Recompa catalog. No game data
+  or mod archives are bundled.
 - Permission denial, conflicting files, bad hashes, invalid feeds and archive
   validation errors produce explicit failures.
 - An interrupted install is marked incomplete. Library cleanup deletes only
@@ -77,6 +93,20 @@ not prove the game loaded a mod. The APK never labels a game as verified compati
   It does not undo changes to external game folders.
 
 ## Catalog format
+
+### Recomp catalog
+
+The Recompa client is an independent implementation of the public schema. No
+Recompa application code, logos, cover art, or game files are bundled. Catalog
+attribution is shown in-app. Data is fetched on first opening Recomps and on
+explicit refresh, then cached. The catalog and authors can change release
+availability; releases without a published APK checksum are not offered.
+
+Only HTTPS URLs under the stated author's `github.com/owner/repo/releases/download/`
+are accepted for downloads. Android API and CPU requirements are checked before
+queueing. A passed integrity check does not establish game compatibility.
+
+### User-added mod catalogs
 
 Host a JSON document on public HTTPS. A feed is author-controlled and is **not
 an independent safety or compatibility certification**. Users explicitly add

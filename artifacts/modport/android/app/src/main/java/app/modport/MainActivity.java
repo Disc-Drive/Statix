@@ -28,7 +28,7 @@ public final class MainActivity extends Activity {
     private ModStore store;
     private LinearLayout screen, content, catalogList;
     private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
-    private boolean busy = false, showAllApps = false;
+    private boolean busy = false, showAllApps = false, recompLoadAttempted = false;
     private final ArrayList<Game> games = new ArrayList<>();
     private AlertDialog progress;
     private AlertDialog detailDialog;
@@ -61,8 +61,7 @@ public final class MainActivity extends Activity {
             loadGames();
             render();
         } catch (Exception error) {
-            TextView text = text("Modport could not open its local library.\n" +
-                    error.getMessage() + "\nNo game files were changed.",20,NAVY);
+            TextView text = text("Could not open the library.\n" + error.getMessage(),20,NAVY);
             text.setPadding(dp(24),dp(40),dp(24),dp(24)); setContentView(text);
         }
     }
@@ -153,7 +152,7 @@ public final class MainActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         LinearLayout header=row(); header.setPadding(dp(20),dp(8),dp(20),dp(8)); header.setBackgroundColor(NAVY);
-        TextView brand=heading("modport",25,ORANGE);
+        LinearLayout brand=AppIcons.row(this,"modport",getPackageName(),25,ORANGE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         TextView badge=text("NOVA  /  ANDROID",11,PAPER); badge.setTypeface(Typeface.MONOSPACE); header.addView(badge);
         screen.addView(header);
@@ -163,7 +162,8 @@ public final class MainActivity extends Activity {
         LinearLayout nav=row(); nav.setPadding(dp(8),dp(4),dp(8),dp(4)); nav.setBackgroundColor(NAVY);
         for (String name : new String[]{"Home","Browse","Games","Library","Settings"}) {
             Button b=button(name,false,()->{tab=name;render();});
-            boolean selected=tab.equals(name)||(tab.equals("ROMs")&&name.equals("Games"));
+            boolean selected=tab.equals(name)||(tab.equals("ROMs")&&name.equals("Games"))||
+                    (tab.equals("Recomps")&&name.equals("Browse"));
             b.setBackground(rounded(selected?ORANGE:NAVY,12));
             b.setTextColor(selected?NAVY:PAPER);
             b.setPadding(dp(4),0,dp(4),0); b.setTextSize(12); b.setSingleLine(true);
@@ -174,14 +174,22 @@ public final class MainActivity extends Activity {
         switch(tab) {
             case "Home": new DashboardScreen(this,store).render(content); break;
             case "ROMs": new RomScreen(this,store).render(content); break;
+            case "Recomps": new RecompScreen(this,store).render(content); break;
             case "Games": renderGames(); break;
             case "Library": renderLibrary(); break;
             case "Settings": renderSettings(); break;
             default: renderBrowse();
         }
     }
-    void navigate(String destination) {tab=destination;render();}
+    void navigate(String destination) {
+        tab=destination;render();
+        if(destination.equals("Recomps")&&store.recomps().length()==0&&!recompLoadAttempted) {
+            recompLoadAttempted=true;RecompScreen.refresh(this,store);
+        }
+    }
     void setTab(String destination) {tab=destination;}
+    boolean isWorking() {return busy;}
+    void showError(String error) {message("Could not complete",error);}
     int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
 
     void pickRomFolder() {
@@ -192,13 +200,12 @@ public final class MainActivity extends Activity {
         catch(ActivityNotFoundException e){message("Folder picker unavailable","Install or enable Android’s Files app.");}
     }
     private void renderBrowse() {
+        content.addView(button("Browse recomps & ports",true,()->navigate("Recomps")));
         LinearLayout hero=card(content); hero.setBackground(rounded(NAVY,20));
-        hero.addView(text("YOUR HANDHELD. YOUR RULES.",11,LIME));
-        hero.addView(heading("Make the handheld yours.",30,PAPER));
-        hero.addView(text("Browse mod sources, bring your ZIPs, and install files to folders you control. Runs entirely on your device.",15,PAPER));
+        hero.addView(heading("Mods & themes",30,PAPER));
+        hero.addView(text("Import a ZIP or browse your mod sources.",15,PAPER));
         hero.addView(button("Import a mod ZIP",true,this::pickZip));
         content.addView(heading("Discover mods & themes",23,NAVY));
-        content.addView(text("No fake listings. Connect a trusted Modport feed or import a real package.",13,MUTED));
         content.addView(button("Add catalog source",false,this::addSource));
         EditText search=new EditText(this); search.setSingleLine(true); search.setTextColor(NAVY);
         search.setHintTextColor(MUTED); search.setTextSize(16); search.setHint("Search titles, games, descriptions…"); search.setText(query);
@@ -209,9 +216,9 @@ public final class MainActivity extends Activity {
             Button b=button(label,filter.equals(kind),()->{filter=kind;render();}); chips.addView(b);
         }
         content.addView(chips);
-        ArrayList<String> labels=new ArrayList<>(); labels.add("Every target app");
-        for (Game g:games) labels.add(g.title);
-        Spinner app=spinner(labels); int selected=0;
+        ArrayList<String> labels=new ArrayList<>(),packages=new ArrayList<>(); labels.add("All apps");packages.add("");
+        for (Game g:games) {labels.add(g.title);packages.add(g.pkg);}
+        Spinner app=new Spinner(this);app.setAdapter(AppIcons.adapter(this,labels,packages,NAVY));app.setMinimumHeight(dp(48));int selected=0;
         for(int i=0;i<games.size();i++) if(games.get(i).pkg.equals(packageFilter)) selected=i+1;
         app.setSelection(selected);
         app.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -240,7 +247,7 @@ public final class MainActivity extends Activity {
             if(!haystack.contains(needle)) continue;
             modCard(catalogList,mod,false); count++;
         }
-        if(count==0) note(catalogList,"Nothing here yet","Import a ZIP to start, or add a public HTTPS Modport catalog. If you used filters, try clearing them. Modport does not include copyrighted game files.");
+        if(count==0) note(catalogList,"No mods found","Import a ZIP, add a mod source, or change your filters.");
     }
     private void modCard(LinearLayout parent,JSONObject mod,boolean library) {
         LinearLayout c=card(parent);
@@ -248,7 +255,8 @@ public final class MainActivity extends Activity {
         c.addView(text(type+"  /  "+mod.optString("version","local"),11,MUTED));
         c.addView(heading(mod.optString("title"),21,NAVY));
         Game g=game(mod.optString("gamePackage"));
-        c.addView(text(g==null?"Target: "+mod.optString("gamePackage","Not assigned"):g.title+" · installed on device",13,MUTED));
+        if(g==null)c.addView(text("App: "+mod.optString("gamePackage","Not assigned"),13,MUTED));
+        else c.addView(AppIcons.row(this,g.title,g.pkg,15,MUTED));
         JSONObject installed=store.install(mod.optString("id"));
         c.addView(text(installed==null?(mod.has("archive")?"Package ready on device":"Available from source"):
                 "File installation: "+installed.optString("status"),13,NAVY));
@@ -261,9 +269,8 @@ public final class MainActivity extends Activity {
         }
     }
     private void renderGames() {
-        content.addView(heading("On your Nova",29,NAVY));
+        content.addView(heading("Installed apps",29,NAVY));
         content.addView(button("Scan & browse ROMs",true,()->navigate("ROMs")));
-        content.addView(text("Real launchable apps detected by Android. Some games do not label themselves as games.",14,MUTED));
         LinearLayout controls=row();
         controls.addView(button(showAllApps?"Show games only":"Show all apps",false,()->{showAllApps=!showAllApps;render();}));
         controls.addView(button("Refresh",false,()->{loadGames();render();})); content.addView(controls);
@@ -271,7 +278,7 @@ public final class MainActivity extends Activity {
         for(Game g:games) {
             if(!showAllApps&&!g.game) continue;
             count++; LinearLayout c=card(content);
-            c.addView(heading(g.title,20,NAVY));
+            c.addView(AppIcons.row(this,g.title,g.pkg,20,NAVY));
             c.addView(text(g.pkg+"\nVersion "+g.version,12,MUTED));
             c.addView(button("Browse matching mods",true,()->{packageFilter=g.pkg;tab="Browse";render();}));
             c.addView(button("Open app",false,()->{
@@ -280,11 +287,10 @@ public final class MainActivity extends Activity {
                 else message("App unavailable","Refresh the app list; this app may have been removed.");
             }));
         }
-        if(count==0) note(content,"No games detected","Tap Show all apps to find games or launchers that do not declare the Android game category. Android only exposes apps with launcher entries.");
+        if(count==0) note(content,"No games found","Try Show all apps.");
     }
     private void renderLibrary() {
-        content.addView(heading("Your mod library",29,NAVY));
-        content.addView(text("Downloaded packages and real file-installation receipts. Deploying files does not prove a game has loaded them.",14,MUTED));
+        content.addView(heading("Mod library",29,NAVY));
         content.addView(button("Import a mod ZIP",true,this::pickZip));
         int count=0;
         for(int i=0;i<store.mods().length();i++) {
@@ -292,15 +298,15 @@ public final class MainActivity extends Activity {
             if(!mod.has("archive")&&store.install(mod.optString("id"))==null) continue;
             count++;modCard(content,mod,true);
         }
-        if(count==0) note(content,"Ready for your first mod","Import a trusted ZIP from device storage, or download one from a catalog source. No internet connection is needed for local installs.");
+        if(count==0) note(content,"No mods yet","Import a ZIP or download one from a mod source.");
     }
     private void renderSettings() {
-        content.addView(heading("Built for your Nova",29,NAVY));
+        content.addView(heading("Settings",29,NAVY));
         content.addView(button("Customize dashboard",true,()->new DashboardScreen(this,store).customize()));
         content.addView(button("Manage ROM scans",false,()->navigate("ROMs")));
-        note(content,"Standalone Android app","No browser server, account, or desktop bridge is required. Game detection and installation happen on this device. This build has not been verified on physical Nova hardware.");
-        note(content,"What installation supports","Additive ZIP file overlays only. You select the exact destination with Android’s folder picker. Existing files are never overwritten. APK patching, IPS/BPS patches, scripts, root access, protected Android/data folders, and automatic game activation are not supported.");
-        note(content,"Safety & storage","Remote ZIPs require a SHA-256 checksum. Checksums detect changes, not malicious authors. Only use sources you trust. Keep game saves backed up separately. App-private downloaded packages and receipts are lost if you clear app storage or uninstall Modport; deployed game files are not automatically removed.");
+        content.addView(button("Recomp catalog · Recompa",false,()->navigate("Recomps")));
+        note(content,"Mod installation","ZIP files only. Existing files are not overwritten. APK patches and protected Android/data folders aren’t supported.");
+        note(content,"Storage","Clearing app data removes your library, scans, and installation records. Files installed in game folders stay there.");
         content.addView(heading("Catalog sources",21,NAVY));
         content.addView(button("Add source",true,this::addSource));
         JSONArray sources=store.sources();
@@ -314,7 +320,7 @@ public final class MainActivity extends Activity {
                         store.save();return "Source forgotten. Cached entries are preserved.";
                     }))));
         }
-        content.addView(text("Modport 0.2.0 · package app.modport\nCurrent device: "+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.3.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
@@ -335,8 +341,9 @@ public final class MainActivity extends Activity {
         LinearLayout body=dialogBody();
         body.addView(text(mod.optString("description","Local ZIP package. Review the archive’s documentation and choose its intended game folder."),15,WHITE));
         String pkg=mod.optString("gamePackage"); Game target=game(pkg);
-        body.addView(text("Target: "+(target==null?(pkg.isEmpty()?"Not assigned":pkg):target.title+"\n"+pkg)+
-                "\nVersion: "+mod.optString("version","local"),13,LIME));
+        if(target!=null)body.addView(AppIcons.row(this,target.title,target.pkg,17,WHITE));
+        else body.addView(text("App: "+(pkg.isEmpty()?"Not assigned":pkg),13,LIME));
+        body.addView(text("Version: "+mod.optString("version","local"),13,LIME));
         body.addView(text(mod.optString("instructions","Choose the directory the game or launcher documents for file-based mods. The ZIP’s paths are copied relative to that directory, unchanged. Modport cannot infer where an arbitrary game expects its mods."),14,WHITE));
         if(mod.has("source")) {
             body.addView(text("Unverified author/source:\n"+mod.optString("source")+
@@ -373,11 +380,11 @@ public final class MainActivity extends Activity {
     private void assignTarget(JSONObject mod) {
         if(store.install(mod.optString("id"))!=null) {message("Already installed","Remove this mod’s installed files before changing its target app.");return;}
         if(games.isEmpty()) {message("No visible apps","Refresh Games after installing your game or launcher.");return;}
-        String[] names=new String[games.size()];
-        for(int i=0;i<games.size();i++) names[i]=games.get(i).title+" · "+games.get(i).pkg;
-        new AlertDialog.Builder(this).setTitle("Choose target app").setItems(names,(d,which)->{
+        ArrayList<String> names=new ArrayList<>(),packages=new ArrayList<>();
+        for(Game g:games){names.add(g.title);packages.add(g.pkg);}
+        new AlertDialog.Builder(this).setTitle("Choose app").setAdapter(AppIcons.adapter(this,names,packages,WHITE),(d,which)->{
             String pkg=games.get(which).pkg;
-            work("Saving target app",()->{mod.put("gamePackage",pkg);store.save();return "Target saved. Open the mod again to install.";});
+            work("Saving app",()->{mod.put("gamePackage",pkg);store.save();return "App selected";});
         }).setNegativeButton("Cancel",null).show();
     }
     void pickZip() {
@@ -414,9 +421,7 @@ public final class MainActivity extends Activity {
             work("Scanning ROM folder",()->{
                 JSONObject scan=new RomScanner(getContentResolver()).scan(uri,this::updateProgress);
                 store.putRomRoot(scan);tab="ROMs";
-                return "Found "+scan.getJSONArray("roms").length()+" matching files. "+
-                        (scan.optBoolean("limited")||scan.optInt("warnings")>0?"This scan is partial; see its warning on the ROM screen. ":"")+
-                        "No ROM files were opened, moved, or modified. Archives are listed without inspecting their contents.";
+                return "";
             });
         } else if(request==IMPORT_ZIP) {
             String display="Imported mod";
@@ -438,7 +443,7 @@ public final class MainActivity extends Activity {
                             .put("description","Imported from your device. "+entries.size()+" validated files. Compatibility has not been verified.");
                     store.putMod(mod);
                 }catch(Exception e){file.delete();throw e;}
-                tab="Library";return "ZIP imported and validated. Open the mod, assign its target app, then choose Install files.";
+                tab="Library";return "ZIP imported";
             });
         } else if(request==PICK_FOLDER) {
             JSONObject mod=store.mod(pendingModId); pendingModId="";
@@ -449,7 +454,7 @@ public final class MainActivity extends Activity {
             catch(SecurityException e){message("Folder permission unavailable","Android did not grant persistent access. Choose another folder.");return;}
             work("Installing mod files",()->{
                 new Installer(getContentResolver(),store).install(mod,uri,this::updateProgress);
-                tab="Library";return "Files installed and verified. Restart the game and follow the author’s activation instructions. Game compatibility is not automatically verified.";
+                tab="Library";return "Mod files installed";
             });
         }
     }
@@ -480,7 +485,7 @@ public final class MainActivity extends Activity {
             for(int i=0;i<store.sources().length();i++) if(source.equals(store.sources().optString(i))) exists=true;
             if(!exists) store.sources().put(source);
             store.save();tab="Browse";
-            return "Loaded "+incoming.size()+" listings. Source-provided compatibility is not verified. Downloaded versions remain pinned.";
+            return incoming.size()+" mods loaded";
         });
     }
     private void download(JSONObject mod) {
@@ -492,7 +497,7 @@ public final class MainActivity extends Activity {
                 if(!actual.equals(mod.getString("sha256"))) throw new IOException("SHA-256 mismatch. The downloaded package was rejected.");
                 ArchiveInspector.inspect(file);
                 mod.put("archive",file.getName());store.save();tab="Library";
-                return "ZIP downloaded, checksum matched, and archive inspected. Open it from Library to install.";
+                return "ZIP downloaded";
             } catch(Exception e){file.delete();mod.remove("archive");throw e;}
         });
     }
@@ -500,11 +505,14 @@ public final class MainActivity extends Activity {
         runOnUiThread(()->{if(progressLabel!=null&&!isFinishing()&&!isDestroyed())progressLabel.setText(value);});
     }
     void work(String title,Task task) {
+        work(title,task,null);
+    }
+    void work(String title,Task task,Runnable afterSuccess) {
         if(busy) return;
         // Dismiss details/dialogs before showing a blocking operation.
         if(detailDialog!=null) {detailDialog.dismiss();detailDialog=null;}
         busy=true;
-        progressLabel=text("Please wait. Do not close Modport during file operations.",15,WHITE);
+        progressLabel=text("Working…",15,WHITE);
         progressLabel.setPadding(dp(24),dp(16),dp(24),dp(24));
         progress=new AlertDialog.Builder(this).setTitle(title).setView(progressLabel).setCancelable(false).create();
         progress.show();
@@ -516,7 +524,12 @@ public final class MainActivity extends Activity {
                 busy=false;
                 if(isFinishing()||isDestroyed()) return;
                 if(progress!=null)progress.dismiss();progress=null;progressLabel=null;
-                render();message(success?"Done":"Could not complete operation",finalResult);
+                render();
+                if(!success)message("Could not complete",finalResult);
+                else {
+                    if(finalResult!=null&&!finalResult.isEmpty())Toast.makeText(this,finalResult,Toast.LENGTH_SHORT).show();
+                    if(afterSuccess!=null)afterSuccess.run();
+                }
             });
         });
     }

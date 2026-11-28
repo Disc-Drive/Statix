@@ -43,10 +43,12 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 - Modport is a standalone frontend for browsing and installing mods for games installed on the device, not a plugin tied to one launcher. Do not keep asking the user to choose a launcher.
 - Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
+- Recomp browsing uses Recompa's public catalog and authors' GitHub APK releases, separate from ZIP mod installation.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Show app icons beside app names.
+- Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
 
 ## Gotchas
 

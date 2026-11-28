@@ -1,0 +1,81 @@
+package app.modport;
+
+import org.json.*;
+import java.io.*;
+import java.net.URL;
+import java.util.*;
+
+/** Independent client for Recompa's public catalog schema; no Recompa app code is included. */
+final class RecompCatalog {
+    static final String URL="https://recompa.app/index.json";
+    static JSONArray fetch() throws Exception {
+        ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+        ModRepository.transfer(URL,bytes,24L*1024*1024);
+        return parse(bytes.toString("UTF-8"));
+    }
+    static JSONArray parse(String json) throws Exception {
+        JSONObject index=new JSONObject(json);
+        if(index.getInt("schema_version")!=1)throw new IOException("Unsupported Recompa catalog version.");
+        JSONArray ports=index.getJSONArray("ports"),result=new JSONArray();
+        if(ports.length()>5000)throw new IOException("Catalog is too large.");
+        Map<String,String> platforms=new HashMap<>();
+        JSONArray platformList=index.optJSONArray("platforms");
+        if(platformList!=null)for(int i=0;i<platformList.length();i++) {
+            JSONObject p=platformList.getJSONObject(i);platforms.put(p.optString("id"),p.optString("name"));
+        }
+        Set<String> seen=new HashSet<>();
+        for(int i=0;i<ports.length();i++) {
+            JSONObject port=ports.getJSONObject(i);
+            if("recompa-app".equals(port.optString("id")))continue;
+            JSONArray forks=port.optJSONArray("forks");
+            if(forks==null)continue;
+            for(int j=0;j<forks.length();j++) {
+                JSONObject fork=forks.getJSONObject(j),release=fork.optJSONObject("release");
+                if(release==null)continue;
+                JSONObject asset=release.optJSONObject("asset");
+                if(asset==null||!asset.optString("name").toLowerCase(Locale.ROOT).endsWith(".apk"))continue;
+                String repo=fork.optString("repo"),url=asset.optString("url"),sha=asset.optString("sha256").toLowerCase(Locale.ROOT);
+                if(!validRelease(repo,url)||!sha.matches("[a-f0-9]{64}"))continue;
+                String key=port.optString("id")+"#"+repo;
+                if(!seen.add(key))continue;
+                String platform=port.optString("original_platform","Other");
+                JSONObject entry=new JSONObject().put("id",key)
+                        .put("name",port.optString("game",port.optString("name",repo)))
+                        .put("portName",port.optString("name",repo))
+                        .put("description",port.optString("description",""))
+                        .put("type",port.optString("type","port")).put("platform",platforms.getOrDefault(platform,platform))
+                        .put("repo",repo).put("package",fork.optString("package",""))
+                        .put("signer",fork.optString("signer_sha256","").toLowerCase(Locale.ROOT))
+                        .put("version",release.optString("tag",""))
+                        .put("url",url).put("sha256",sha).put("size",asset.optLong("size",-1))
+                        .put("assetName",asset.getString("name"))
+                        .put("requirements",port.optJSONObject("requirements")==null?new JSONObject():port.getJSONObject("requirements"))
+                        .put("assets",fork.optJSONArray("assets")!=null?fork.getJSONArray("assets"):
+                                port.optJSONArray("assets")==null?new JSONArray():port.getJSONArray("assets"));
+                result.put(entry);
+            }
+        }
+        if(result.length()==0)throw new IOException("No downloadable Android releases found.");
+        return result;
+    }
+    static boolean validRelease(String repo,String raw) {
+        if(!repo.matches("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))return false;
+        try {
+            URL url=ModRepository.https(raw);
+            return url.getHost().equalsIgnoreCase("github.com")&&url.getPort()==-1&&
+                    url.getPath().toLowerCase(Locale.ROOT).startsWith("/"+repo.toLowerCase(Locale.ROOT)+"/releases/download/");
+        }catch(Exception e){return false;}
+    }
+    static String incompatibility(JSONObject entry,int sdk,String[] supported) {
+        JSONObject req=entry.optJSONObject("requirements");
+        if(req==null)return "";
+        int min=req.optInt("min_sdk",0);
+        if(min>sdk)return "Requires Android API "+min;
+        JSONArray abi=req.optJSONArray("abi");
+        if(abi!=null&&abi.length()>0) {
+            for(String device:supported)for(int i=0;i<abi.length();i++)if(device.equals(abi.optString(i)))return "";
+            return "Not built for this device’s CPU";
+        }
+        return "";
+    }
+}

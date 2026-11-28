@@ -31,6 +31,8 @@ final class ModStore {
         // Add new feature state without resetting an existing user's packages or receipts.
         if (!state.has("romRoots")) state.put("romRoots", new JSONArray());
         if (!state.has("dashboard")) state.put("dashboard", new JSONObject());
+        if (!state.has("recomps")) state.put("recomps", new JSONArray());
+        if (!state.has("recompDownloads")) state.put("recompDownloads", new JSONArray());
         save();
     }
 
@@ -51,6 +53,8 @@ final class ModStore {
     JSONArray sources() { return state.optJSONArray("sources"); }
     JSONArray romRoots() { return state.optJSONArray("romRoots"); }
     JSONObject dashboard() { return state.optJSONObject("dashboard"); }
+    JSONArray recomps() { return state.optJSONArray("recomps"); }
+    JSONArray recompDownloads() { return state.optJSONArray("recompDownloads"); }
     boolean featureVisible(String key) { return dashboard().optBoolean(key, true); }
 
     void putRomRoot(JSONObject root) throws Exception {

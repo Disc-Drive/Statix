@@ -17,8 +17,7 @@ final class RomScreen {
     RomScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("Your ROM collection",28,MainActivity.NAVY));
-        parent.addView(ui.text("Read-only scans of folders you select, including SD-card folders Android exposes. Files are identified by extension—not verified against a game database. Disc tracks and playlists count separately.",14,MainActivity.MUTED));
+        parent.addView(ui.heading("ROM collection",28,MainActivity.NAVY));
         parent.addView(ui.button("Choose ROM folder",true,ui::pickRomFolder));
         if(store.romRoots().length()>0)parent.addView(ui.button("Rescan saved folders",false,()->ui.work("Scanning ROM folders",()->{
             int scanned=0;ArrayList<String> errors=new ArrayList<>();
@@ -31,7 +30,8 @@ final class RomScreen {
                 }catch(Exception error){errors.add(previous.optString("label")+": "+error.getMessage());}
             }
             ui.setTab("ROMs");
-            return "Rescanned "+scanned+" folders."+(errors.isEmpty()?"":"\nPrevious results were kept for folders that failed:\n"+String.join("\n",errors));
+            if(!errors.isEmpty())throw new java.io.IOException("Could not rescan:\n"+String.join("\n",errors));
+            return "";
         })));
         for(int i=0;i<store.romRoots().length();i++) {
             JSONObject root=store.romRoots().optJSONObject(i);
@@ -39,13 +39,13 @@ final class RomScreen {
             c.addView(ui.text(root.optJSONArray("roms").length()+" matching files · "+root.optInt("folders")+" folders read\nLast scan: "+
                     DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(root.optLong("scannedAt"))),13,MainActivity.MUTED));
             if(root.optBoolean("limited")||root.optInt("warnings")>0)c.addView(ui.text("Partial scan: "+root.optInt("warnings")+" unreadable/skipped folders or entries"+
-                    (root.optBoolean("limited")?" · safety/time limit reached":"")+". Choose a smaller folder to scan more thoroughly.",13,MainActivity.NAVY));
+                    (root.optBoolean("limited")?" · scan limit reached":"")+". Try a smaller folder.",13,MainActivity.NAVY));
             c.addView(ui.button("Forget scan folder",false,()->new AlertDialog.Builder(ui).setTitle("Forget this scan?")
-                    .setMessage("Removes this folder’s cached results from Modport only. No ROM files are deleted or changed.")
+                    .setMessage("Remove this folder from your collection?")
                     .setNegativeButton("Cancel",null).setPositiveButton("Forget",(d,w)->ui.work("Forgetting ROM scan",()->{
                         for(int j=store.romRoots().length()-1;j>=0;j--)
                             if(store.romRoots().getJSONObject(j).getString("uri").equals(root.getString("uri")))store.romRoots().remove(j);
-                        store.save();return "Scan removed. ROM files were not changed.";
+                        store.save();return "";
                     })).show()));
         }
         EditText search=new EditText(ui);search.setSingleLine(true);search.setTextColor(MainActivity.NAVY);
@@ -85,7 +85,7 @@ final class RomScreen {
             c.addView(ui.text(rom.optString("system")+"\n"+rom.optString("path")+
                     (size>=0?"\n"+String.format(Locale.ROOT,"%.1f MiB",size/(1024.0*1024.0)):"\nSize unavailable"),12,MainActivity.MUTED));
         }
-        if(count==0)ui.note(results,"No matching ROM files","Choose a folder containing your legally obtained ROMs, or change the search and system filter. ZIP and 7z files are listed as unverified archives; their contents are not scanned.");
+        if(count==0)ui.note(results,"No ROMs found","Choose a folder or change your filters.");
         else {
             results.addView(ui.text("Showing "+shown+" of "+count+" matching files",13,MainActivity.MUTED));
             if(count>shown)results.addView(ui.button("Show 100 more",false,()->{limit+=100;fill();}));

@@ -28,3 +28,17 @@ mtime_ms = 1795903621142
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/8af97bad-c376-4d61-bd36-4df234977fa5/61686342-2a1b-4829-8a1b-6f412a47a785"
 storage_version_token = "1795903631010018"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "53iNtrIQtrGJsiMDfpwNn"
+uri = "file://generated-artifacts/modport/Modport-0.3.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.3.0 APK"
+description = "Installed-app icons, shorter UI text, no scan success popups, and Recompa browsing with direct APK downloads. Install over 0.2.0."
+logical_id = "d1466afc-1e98-4ebc-8b2d-946d8b09b5ec"
+content_hash = "sha256:279f4ec68519fde018e86f8ff34ea1d4f9219c52bfcc54a4944bba6dcc03c342"
+size = 71046
+mtime_ms = 1795904381998
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/d1466afc-1e98-4ebc-8b2d-946d8b09b5ec/da6ac8df-88ed-46f7-9f69-c8d5d2503232"
+storage_version_token = "1795904394013141"
+content_type = "application/octet-stream"
