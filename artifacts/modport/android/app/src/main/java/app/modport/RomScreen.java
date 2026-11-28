@@ -35,11 +35,11 @@ final class RomScreen {
         })));
         for(int i=0;i<store.romRoots().length();i++) {
             JSONObject root=store.romRoots().optJSONObject(i);
-            LinearLayout c=ui.card(parent);c.addView(ui.heading(root.optString("label"),18,MainActivity.NAVY));
+            LinearLayout c=ui.card(parent);c.addView(ui.heading(root.optString("label"),18,MainActivity.INK));
             c.addView(ui.text(root.optJSONArray("roms").length()+" matching files · "+root.optInt("folders")+" folders read\nLast scan: "+
                     DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(root.optLong("scannedAt"))),13,MainActivity.MUTED));
             if(root.optBoolean("limited")||root.optInt("warnings")>0)c.addView(ui.text("Partial scan: "+root.optInt("warnings")+" unreadable/skipped folders or entries"+
-                    (root.optBoolean("limited")?" · scan limit reached":"")+". Try a smaller folder.",13,MainActivity.NAVY));
+                    (root.optBoolean("limited")?" · scan limit reached":"")+". Try a smaller folder.",13,MainActivity.INK));
             c.addView(ui.button("Forget scan folder",false,()->new AlertDialog.Builder(ui).setTitle("Forget this scan?")
                     .setMessage("Remove this folder from your collection?")
                     .setNegativeButton("Cancel",null).setPositiveButton("Forget",(d,w)->ui.work("Forgetting ROM scan",()->{
@@ -87,6 +87,7 @@ final class RomScreen {
             long size=rom.optLong("size",-1);
             c.addView(ui.text(rom.optString("system")+"\n"+rom.optString("path")+
                     (size>=0?"\n"+String.format(Locale.ROOT,"%.1f MiB",size/(1024.0*1024.0)):"\nSize unavailable"),12,MainActivity.MUTED));
+            c.addView(ui.button("Open with emulator",true,()->new Emulation(ui,store).open(rom)));
         }
         if(count==0)ui.note(results,"No ROMs found","Choose a folder or change your filters.");
         else {

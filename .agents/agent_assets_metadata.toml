@@ -56,3 +56,17 @@ mtime_ms = 1795905515378
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/e76e9e95-e643-402d-9a0f-01ade2f77853/bc53bee2-1513-4044-9dee-c8b5ddea89d8"
 storage_version_token = "1795905537568060"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "2WwdMlL0wXgf9zmvQPtJo"
+uri = "file://generated-artifacts/modport/Modport-0.5.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.5.0 — Dark mode & emulation"
+description = "Native Android APK with saved dark/light appearance, recomp-first navigation, emulator shortcuts, ROM opening, and dedicated downloads. Install over 0.4.0."
+logical_id = "ea106f25-889f-4cd6-a60a-f23c2820b964"
+content_hash = "sha256:a21d715aa0b76b799475a56988b14657a6bd21c8d08bf6b0d44adf33b825c04d"
+size = 85314
+mtime_ms = 1795907147282
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/ea106f25-889f-4cd6-a60a-f23c2820b964/97bdf56c-8d69-4a4f-8b30-ded903eb58b6"
+storage_version_token = "1795907170901826"
+content_type = "application/octet-stream"

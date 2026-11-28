@@ -20,11 +20,12 @@ import java.util.concurrent.*;
 
 /** Native Android frontend; no web server or WebView required. */
 public final class MainActivity extends Activity {
-    static final int NAVY = Color.rgb(18,32,42), PAPER = Color.rgb(228,237,231),
-            ORANGE = Color.rgb(246,119,73), MUTED = Color.rgb(78,102,105),
+    // NAVY is reserved for stable dark chrome and primary-button ink.
+    static final int NAVY = Color.rgb(18,32,42), ORANGE = Color.rgb(246,119,73),
             WHITE = Color.rgb(245,247,239), LIME = Color.rgb(184,221,112);
-    static final int SURFACE = Color.rgb(241,246,238), INK = Color.rgb(23,43,51),
-            DEEP = Color.rgb(24,43,52), LINE = Color.rgb(199,216,207);
+    static int PAPER = Color.rgb(16,25,29), MUTED = Color.rgb(157,177,174),
+            SURFACE = Color.rgb(29,42,46), INK = Color.rgb(229,238,231),
+            DEEP = Color.rgb(24,43,52), LINE = Color.rgb(57,75,76);
     private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11, PICK_ROM_FOLDER = 12;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ModStore store;
@@ -48,12 +49,17 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         getWindow().setStatusBarColor(NAVY);
         getWindow().setNavigationBarColor(NAVY);
+        // Static helper palette is reset before state restoration; a previous
+        // activity instance may have been using light appearance.
+        applyAppearance();
         if (saved != null) {
             pendingModId = saved.getString("pendingModId", "");
             tab = saved.getString("tab", "Home");
+            if ("Browse".equals(tab) || "Library".equals(tab)) tab = "Home";
         }
         try {
             store = new ModStore(this);
+            applyAppearance();
             for (int i=0;i<store.installs().length();i++) {
                 JSONObject record = store.installs().getJSONObject(i);
                 if ("installing".equals(record.optString("status")))
@@ -63,7 +69,7 @@ public final class MainActivity extends Activity {
             loadGames();
             render();
         } catch (Exception error) {
-            TextView text = text("Could not open the library.\n" + error.getMessage(),20,NAVY);
+            TextView text = text("Could not open the library.\n" + error.getMessage(),20,INK);
             text.setPadding(dp(24),dp(40),dp(24),dp(24)); setContentView(text);
         }
     }
@@ -109,6 +115,25 @@ public final class MainActivity extends Activity {
         return null;
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    void applyAppearance() {
+        boolean light = isLightAppearance();
+        if (light) {
+            PAPER=Color.rgb(222,233,226); SURFACE=Color.rgb(239,245,238);
+            INK=Color.rgb(27,47,53); MUTED=Color.rgb(78,102,105);
+            LINE=Color.rgb(194,211,203); DEEP=Color.rgb(24,43,52);
+        } else {
+            PAPER=Color.rgb(16,25,29); SURFACE=Color.rgb(29,42,46);
+            INK=Color.rgb(229,238,231); MUTED=Color.rgb(157,177,174);
+            LINE=Color.rgb(57,75,76); DEEP=Color.rgb(24,43,52);
+        }
+        if (getWindow()!=null) {
+            getWindow().setStatusBarColor(NAVY);
+            getWindow().setNavigationBarColor(NAVY);
+        }
+    }
+    boolean isLightAppearance() {
+        return store!=null && "light".equalsIgnoreCase(store.state.optString("appearance","dark"));
+    }
     int dpSize(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     LinearLayout column() {
         LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL);
@@ -134,9 +159,13 @@ public final class MainActivity extends Activity {
         Button b = new Button(this); b.setText(value); b.setAllCaps(false); b.setTextSize(14);
         b.setTextColor(primary ? NAVY : INK);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(44));
-        b.setPadding(dp(16),dp(7),dp(16),dp(7)); b.setBackground(rounded(primary?ORANGE:Color.rgb(220,231,222),10));
+         int secondary=isLightAppearance()?Color.rgb(207,222,211):Color.rgb(43,59,63);
+         b.setPadding(dp(16),dp(7),dp(16),dp(7)); b.setBackground(rounded(primary?ORANGE:secondary,10));
         b.setFocusable(true); b.setFocusableInTouchMode(false);
-        b.setOnFocusChangeListener((v,focused)->v.setBackground(rounded(focused?LIME:(primary?ORANGE:Color.rgb(220,231,222)),10)));
+         b.setOnFocusChangeListener((v,focused)->{
+             v.setBackground(rounded(focused?LIME:(primary?ORANGE:secondary),10));
+             b.setTextColor(focused||primary?NAVY:INK);
+         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2); lp.setMargins(0,dp(6),dp(7),dp(5)); b.setLayoutParams(lp);
         b.setOnClickListener(v -> { if (!busy) action.run(); }); return b;
     }
@@ -146,11 +175,12 @@ public final class MainActivity extends Activity {
         parent.addView(c); return c;
     }
     void note(LinearLayout parent, String title, String body) {
-        LinearLayout c=card(parent); c.setBackground(rounded(Color.rgb(215,231,214),14));
-        c.addView(heading(title,16,NAVY)); c.addView(text(body,14,NAVY));
+         LinearLayout c=card(parent); c.setBackground(rounded(isLightAppearance()?Color.rgb(215,231,214):Color.rgb(37,57,54),14));
+         c.addView(heading(title,16,INK)); c.addView(text(body,14,INK));
     }
     private void render() {
-        screen=column(); screen.setBackgroundColor(PAPER);
+         applyAppearance();
+         screen=column(); screen.setBackgroundColor(PAPER);
         screen.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
         screen.setOnApplyWindowInsetsListener((v,insets)->{
             v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),
@@ -165,29 +195,35 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         content=column(); content.setPadding(dp(18),dp(14),dp(18),dp(24));
         scroll.addView(content); screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=row(); nav.setPadding(dp(8),dp(4),dp(8),dp(4)); nav.setBackgroundColor(NAVY);
-        for (String name : new String[]{"Home","Recomps","Games","ROMs","Browse","Library","Settings"}) {
+         LinearLayout nav=row(); nav.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+         nav.setPadding(dp(8),dp(4),dp(8),dp(4)); nav.setBackgroundColor(NAVY);
+         for (String name : new String[]{"Home","Recomps","ROMs","Games","Emulators","Downloads","Settings"}) {
             Button b=button(name,false,()->navigate(name));
             boolean selected=tab.equals(name);
             b.setBackground(rounded(selected?ORANGE:NAVY,12));
-            b.setTextColor(selected?NAVY:PAPER);
+             b.setTextColor(selected?NAVY:WHITE);
             b.setOnFocusChangeListener((v,focused)->{
                 v.setBackground(rounded(focused?LIME:(selected?ORANGE:NAVY),12));
-                b.setTextColor(focused||selected?NAVY:PAPER);
+                 b.setTextColor(focused||selected?NAVY:WHITE);
             });
             b.setPadding(dp(1),0,dp(1),0); b.setTextSize(12); b.setSingleLine(true);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(88),dp(46)); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
         }
-        screen.addView(nav);
+         HorizontalScrollView navScroll=new HorizontalScrollView(this);
+         navScroll.setHorizontalScrollBarEnabled(false);navScroll.addView(nav);
+         screen.addView(navScroll);
         setContentView(screen); screen.requestApplyInsets();
         switch(tab) {
             case "Home": new DashboardScreen(this,store).render(content); break;
             case "ROMs": new RomScreen(this,store).render(content); break;
             case "Recomps": new RecompScreen(this,store).render(content); break;
             case "Games": renderGames(); break;
+             case "Emulators": new EmulatorsScreen(this,store).render(content); break;
+             case "Downloads": new RecompScreen(this,store).renderDownloads(content); break;
             case "Library": renderLibrary(); break;
             case "Settings": renderSettings(); break;
-            default: renderBrowse();
+             case "Browse": renderBrowse(); break;
+             default: renderBrowse();
         }
         maybeRefreshRecomps();
     }
@@ -206,6 +242,7 @@ public final class MainActivity extends Activity {
         tab=destination;render();
     }
     void setTab(String destination) {tab=destination;}
+    String currentTab() {return tab;}
     boolean isWorking() {return busy;}
     void showError(String error) {message("Could not complete",error);}
     int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
@@ -238,7 +275,7 @@ public final class MainActivity extends Activity {
         content.addView(chips);
         ArrayList<String> labels=new ArrayList<>(),packages=new ArrayList<>(); labels.add("All apps");packages.add("");
         for (Game g:games) {labels.add(g.title);packages.add(g.pkg);}
-        Spinner app=new Spinner(this);app.setAdapter(AppIcons.adapter(this,labels,packages,NAVY));app.setMinimumHeight(dp(48));int selected=0;
+        Spinner app=new Spinner(this);app.setAdapter(AppIcons.adapter(this,labels,packages,INK));app.setMinimumHeight(dp(48));int selected=0;
         for(int i=0;i<games.size();i++) if(games.get(i).pkg.equals(packageFilter)) selected=i+1;
         app.setSelection(selected);
         app.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -273,13 +310,13 @@ public final class MainActivity extends Activity {
         LinearLayout c=card(parent);
         String type=mod.optString("type","mod").equals("theme")?"LAUNCHER THEME":"GAME MOD";
         c.addView(text(type+"  /  "+mod.optString("version","local"),11,MUTED));
-        c.addView(heading(mod.optString("title"),21,NAVY));
+        c.addView(heading(mod.optString("title"),21,INK));
         Game g=game(mod.optString("gamePackage"));
         if(g==null)c.addView(text("App: "+mod.optString("gamePackage","Not assigned"),13,MUTED));
         else c.addView(AppIcons.row(this,g.title,g.pkg,15,MUTED));
         JSONObject installed=store.install(mod.optString("id"));
         c.addView(text(installed==null?(mod.has("archive")?"Package ready on device":"Available from source"):
-                "File installation: "+installed.optString("status"),13,NAVY));
+                "File installation: "+installed.optString("status"),13,INK));
         c.addView(button("View mod",false,()->details(mod)));
         if(library&&installed!=null) {
             c.addView(button("Remove installed files",false,()->confirm("Remove this mod’s files?",
@@ -308,7 +345,6 @@ public final class MainActivity extends Activity {
             c.addView(AppIcons.row(this,g.title,g.pkg,20,INK));
             c.addView(text("Version "+g.version,12,MUTED));
             LinearLayout actions=row();c.addView(actions);
-            actions.addView(button("Mods",true,()->{packageFilter=g.pkg;tab="Browse";render();}));
             actions.addView(button("Open",false,()->{
                 Intent launch=getPackageManager().getLaunchIntentForPackage(g.pkg);
                 if(launch!=null) try{startActivity(launch);}catch(Exception e){message("Could not open app",e.getMessage());}
@@ -322,7 +358,7 @@ public final class MainActivity extends Activity {
         if(count==0) note(content,"No games found","Try Show all apps.");
     }
     private void renderLibrary() {
-        content.addView(heading("Mod library",29,NAVY));
+        content.addView(heading("Previous mod library",29,INK));
         content.addView(button("Import a mod ZIP",true,this::pickZip));
         int count=0;
         for(int i=0;i<store.mods().length();i++) {
@@ -333,26 +369,34 @@ public final class MainActivity extends Activity {
         if(count==0) note(content,"No mods yet","Import a ZIP or download one from a mod source.");
     }
     private void renderSettings() {
-        content.addView(heading("Settings",29,NAVY));
+        content.addView(heading("Settings",29,INK));
         content.addView(button("Customize dashboard",true,()->new DashboardScreen(this,store).customize()));
         content.addView(button("Manage ROM scans",false,()->navigate("ROMs")));
         content.addView(button("Recomp catalog · Recompa",false,()->navigate("Recomps")));
-        note(content,"Mod installation","ZIP files only. Existing files are not overwritten. APK patches and protected Android/data folders aren’t supported.");
-        note(content,"Storage","Clearing app data removes your library, scans, and installation records. Files installed in game folders stay there.");
-        content.addView(heading("Catalog sources",21,NAVY));
-        content.addView(button("Add source",true,this::addSource));
-        JSONArray sources=store.sources();
-        for(int i=0;i<sources.length();i++) {
-            String source=sources.optString(i); LinearLayout c=card(content);
-            c.addView(text(source,13,NAVY)); c.addView(button("Refresh catalog",false,()->loadSource(source)));
-            c.addView(button("Forget source",false,()->confirm("Forget this source?",
-                    "This removes the refresh address only. Cached listings and downloaded packages remain.",
-                    ()->work("Forgetting source",()->{
-                        for(int j=store.sources().length()-1;j>=0;j--) if(source.equals(store.sources().optString(j))) store.sources().remove(j);
-                        store.save();return "Source forgotten. Cached entries are preserved.";
-                    }))));
-        }
-        content.addView(text("Modport 0.4.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(heading("Appearance",20,INK));
+        Spinner appearance=spinner(Arrays.asList("Dark","Light"));
+        appearance.setSelection(isLightAppearance()?1:0);
+        appearance.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            private String previous=isLightAppearance()?"Light":"Dark";
+            public void onNothingSelected(AdapterView<?> p) {}
+            public void onItemSelected(AdapterView<?> p,View v,int position,long id) {
+                String next=position==1?"light":"dark";
+                if(next.equals(previous.toLowerCase(Locale.ROOT)))return;
+                previous=position==1?"Light":"Dark";
+                String prior=store.state.optString("appearance","dark");
+                try {store.state.put("appearance",next);store.save();applyAppearance();render();}
+                catch(Exception e) {
+                    try {store.state.put("appearance",prior);} catch(JSONException ignored) {}
+                    applyAppearance();message("Could not save appearance",e.getMessage());render();
+                }
+            }
+        });
+        content.addView(appearance);
+        note(content,"Recomps & emulation","Browse native recompilation projects, organize ROMs, and open games with emulators you choose to install. Modport does not bundle game files or emulator cores.");
+        content.addView(button("Manage installed emulators",false,()->navigate("Emulators")));
+        content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
+        note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
+        content.addView(text("Modport 0.5.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

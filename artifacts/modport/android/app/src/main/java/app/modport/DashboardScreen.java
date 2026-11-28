@@ -11,15 +11,15 @@ import java.util.Set;
 
 /** User-selected home sections, backed by live on-device state. */
 final class DashboardScreen {
-    static final String[] KEYS={"roms","games","mods","sources","quickActions","recomps"};
-    static final String[] LABELS={"ROM collection","Installed games","Mod library","Catalog sources","Quick actions","Recomps & ports"};
+    static final String[] KEYS={"roms","games","emulators","quickActions","recomps"};
+    static final String[] LABELS={"ROM collection","Installed games","Emulators","Quick actions","Recomps"};
     private final MainActivity ui;
     private final ModStore store;
     DashboardScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
         parent.addView(ui.heading("Your game shelf",28,MainActivity.INK));
-        parent.addView(ui.text("PORTS · ROMS · MODS",10,MainActivity.MUTED));
+        parent.addView(ui.text("RECOMPS · ROMS · EMULATION",10,MainActivity.MUTED));
         parent.addView(ui.button("Customize dashboard",true,this::customize));
         int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
         if(store.featureVisible("recomps")) {
@@ -73,24 +73,18 @@ final class DashboardScreen {
             c.addView(ui.button("View installed games",false,()->ui.navigate("Games")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
-        if(store.featureVisible("mods")) {
-            shown++;int packages=0;
-            for(int i=0;i<store.mods().length();i++) if(store.mods().optJSONObject(i).has("archive"))packages++;
-            LinearLayout c=sectionCard();c.addView(ui.heading("Mod library",18,MainActivity.INK));
-            c.addView(ui.text(packages+" downloaded packages · "+store.installs().length()+" installation records",14,MainActivity.MUTED));
-            c.addView(ui.button("Manage mod library",false,()->ui.navigate("Library")));
-            addGridCard(grid,rows,c,shown-1,columns);
-        }
-        if(store.featureVisible("sources")) {
-            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Catalog sources",18,MainActivity.INK));
-            c.addView(ui.text(store.sources().length()+" sources · "+store.mods().length()+" cached mod listings",14,MainActivity.MUTED));
-            c.addView(ui.button("Browse mods & themes",false,()->ui.navigate("Browse")));
+        if(store.featureVisible("emulators")) {
+            shown++;JSONArray emulators=store.emulators();
+            LinearLayout c=sectionCard();c.addView(ui.heading("Emulators",18,MainActivity.INK));
+            c.addView(ui.text(emulators.length()+" saved launch choices",14,MainActivity.MUTED));
+            c.addView(ui.button("Manage emulators",false,()->ui.navigate("Emulators")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
         if(store.featureVisible("quickActions")) {
             shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Quick actions",18,MainActivity.INK));
             c.addView(ui.button("Choose ROM folder",true,ui::pickRomFolder));
-            c.addView(ui.button("Import a mod ZIP",false,ui::pickZip));
+            c.addView(ui.button("Open emulators",false,()->ui.navigate("Emulators")));
+            c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
         if(store.featureVisible("recomps"))shown++;

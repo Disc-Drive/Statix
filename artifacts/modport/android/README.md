@@ -24,6 +24,17 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- **Current focus: recomps and emulation.** Dark mode is the default; Settings →
+  Appearance offers a saved Light option. Primary navigation covers Home,
+  Recomps, ROMs, Games, Emulators, Downloads, and Settings. Mod sources and ZIP
+  imports are no longer part of the main experience. Previous mod files and
+  installation receipts remain accessible from Settings.
+- Add installed emulator apps to a shortcut list, open their libraries, or use
+  **Open with emulator** on a scanned ROM. Android receives the original SAF
+  document URI through `ACTION_VIEW` with a read-only permission grant and
+  `ClipData`. No ROM is copied or patched. Direct file opening depends on the
+  emulator's Android integration; incompatible apps produce an explicit error.
+  There are no bundled emulator cores, BIOS files, or games.
 - Native handheld-focused visual browsing inspired by DroidPorts and Recompa:
   responsive artwork tiles, compact catalog controls, release artwork, dashboard
   sections in landscape rows, and visible D-pad focus. The website prototype is
@@ -48,7 +59,7 @@ not removed automatically when Modport itself is uninstalled.
 - Routine scans and dashboard changes no longer show success dialogs. Normal
   confirmations use short messages; actionable failures still show their details.
 - A customizable Home dashboard: show or hide ROM collection, installed games,
-  mod library, catalog sources, recomps, and quick actions. Choices persist across launches;
+  emulators, recomps, and quick actions. Choices persist across launches;
   hiding a section never disables the feature or deletes its data.
 - Read-only, recursive ROM scans using Android's folder picker, including readable
   SD-card folders. Save multiple roots, rescan, forget cached results, search by
@@ -63,6 +74,10 @@ not removed automatically when Modport itself is uninstalled.
   preserve previous results. Selecting a narrower folder permits further scans.
 - Enumerates real installed **launchable apps**, highlighting apps that declare
   Android's game category. "Show all apps" covers games and launchers that do not.
+### Previous mod support
+
+The following remains secondary legacy functionality for existing libraries.
+
 - Imports actual ZIPs through Android's file picker, caches and validates them.
 - Browses user-added public HTTPS catalog feeds, searches, filters by target app
   and separates themes from game mods.

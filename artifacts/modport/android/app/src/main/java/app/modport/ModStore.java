@@ -33,6 +33,8 @@ final class ModStore {
         if (!state.has("dashboard")) state.put("dashboard", new JSONObject());
         if (!state.has("recomps")) state.put("recomps", new JSONArray());
         if (!state.has("recompDownloads")) state.put("recompDownloads", new JSONArray());
+        if (!state.has("emulators")) state.put("emulators", new JSONArray());
+        if (!state.has("appearance")) state.put("appearance", "dark");
         save();
     }
 
@@ -55,6 +57,7 @@ final class ModStore {
     JSONObject dashboard() { return state.optJSONObject("dashboard"); }
     JSONArray recomps() { return state.optJSONArray("recomps"); }
     JSONArray recompDownloads() { return state.optJSONArray("recompDownloads"); }
+    JSONArray emulators() { return state.optJSONArray("emulators"); }
     boolean featureVisible(String key) { return dashboard().optBoolean(key, true); }
 
     void putRomRoot(JSONObject root) throws Exception {

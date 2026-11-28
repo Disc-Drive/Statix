@@ -1,6 +1,6 @@
 # Modport
 
-A front-end marketplace and personal mod library for Android gaming handhelds, covering launcher themes and game mods.
+A native Android frontend for recomps and emulation on gaming handhelds.
 
 ## Run & Operate
 
@@ -36,11 +36,11 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 
 ## Product
 
-- The user wants both launcher themes/layouts and game mods/patches for Android handhelds.
+- The user pivoted away from mods because they are not widely available: "This is now a frontend for recomps and emulation."
 - The requested product is an installable Android APK, not a website. The existing web version is only a prototype with illustrative demo content.
 - Retroid Pocket Nova is the current sole target because it is the only device the user has handy to test with.
-- The Android app must include actual mod installation, not just marketplace browsing or library tracking.
-- Modport is a standalone frontend for browsing and installing mods for games installed on the device, not a plugin tied to one launcher. Do not keep asking the user to choose a launcher.
+- Modport is a standalone frontend, not a plugin tied to one launcher. Do not keep asking the user to choose a launcher.
+- Prioritize recomp discovery/downloads, ROM collection and launching installed emulators. Keep existing mod data and receipts in secondary legacy access rather than deleting them.
 - Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
 - Recomp browsing uses Recompa's public catalog and authors' GitHub APK releases, separate from ZIP mod installation.
@@ -50,6 +50,7 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 - Show app icons beside app names.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
 - Visual redesigns must target the native APK, not the website or canvas mockups. The user wants an experience like DroidPorts and Recompa.
+- Offer dark mode; default to dark with a saved light appearance option.
 
 ## Gotchas
 

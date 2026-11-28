@@ -226,9 +226,9 @@ public class InstallerTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         ModStore reopened=new ModStore(context);
         assertFalse(reopened.featureVisible("roms"));
-        assertTrue(reopened.featureVisible("mods"));
+        assertTrue(reopened.featureVisible("emulators"));
         assertNull(findText(activity.findViewById(android.R.id.content),"ROM collection"));
-        assertNotNull(findText(activity.findViewById(android.R.id.content),"Mod library"));
+        assertNotNull(findText(activity.findViewById(android.R.id.content),"Manage emulators"));
         activity.finish();
     }
 

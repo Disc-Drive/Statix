@@ -40,13 +40,13 @@ final class RecompScreen {
                         .format(new Date(store.state.optLong("recompFetchedAt"))):"";
         title.addView(ui.text("Recompa · native builds"+updated,10,MainActivity.MUTED));
         Button refreshButton=ui.button(store.recomps().length()==0?"Load catalog":"Refresh catalog",true,()->refresh(ui,store));
-        Button modsButton=ui.button("Mods",false,()->ui.navigate("Browse"));
+        Button downloadsButton=ui.button("Downloads",false,()->ui.navigate("Downloads"));
         if(screenDp>=520) {
             toolbar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-            toolbar.addView(refreshButton);toolbar.addView(modsButton);parent.addView(toolbar);
+            toolbar.addView(refreshButton);toolbar.addView(downloadsButton);parent.addView(toolbar);
         } else {
             parent.addView(title);
-            LinearLayout actions=ui.row();actions.addView(refreshButton);actions.addView(modsButton);parent.addView(actions);
+            LinearLayout actions=ui.row();actions.addView(refreshButton);actions.addView(downloadsButton);parent.addView(actions);
         }
         EditText search=new EditText(ui);search.setSingleLine(true);search.setHint("Find a game, platform or project…");
         search.setTextColor(MainActivity.INK);search.setHintTextColor(MainActivity.MUTED);
@@ -81,13 +81,22 @@ final class RecompScreen {
             public void onTextChanged(CharSequence s,int start,int before,int count){query=s.toString();limit=40;fill();}
             public void afterTextChanged(Editable s){}
         });
+        watchDownloads(parent);
+        fill();
+    }
+    void renderDownloads(LinearLayout parent) {
+        parent.addView(ui.heading("Downloads",28,MainActivity.INK));
+        parent.addView(ui.text("Recomp Android releases · download status updates automatically",13,MainActivity.MUTED));
+        downloadList=ui.column();parent.addView(downloadList);
+        fillDownloads();
+        watchDownloads(parent);
+    }
+    private void watchDownloads(LinearLayout parent) {
         parent.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View v){handler.removeCallbacks(poll);handler.postDelayed(poll,2000);}
             public void onViewDetachedFromWindow(View v){handler.removeCallbacks(poll);}
         });
-        // The content view may already be attached before this screen is constructed.
         if(parent.isAttachedToWindow())handler.postDelayed(poll,2000);
-        fill();
     }
     interface Selection {void apply(int index);}
     private AdapterView.OnItemSelectedListener listener(Selection selection) {
@@ -134,7 +143,11 @@ final class RecompScreen {
                 if(!incompatible.isEmpty())c.addView(ui.text(incompatible,11,MainActivity.INK));
                 c.setFocusable(true);c.setClickable(true);
                 c.setOnClickListener(v->details(entry));
-                c.setOnFocusChangeListener((v,focused)->v.setBackground(ui.rounded(focused?MainActivity.LIME:MainActivity.SURFACE,12)));
+                c.setOnFocusChangeListener((v,focused)->{
+                    android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,12);
+                    if(focused)background.setStroke(ui.dpSize(2),ui.isLightAppearance()?MainActivity.NAVY:MainActivity.LIME);
+                    v.setBackground(background);
+                });
                 c.setContentDescription(entry.optString("name")+", "+entry.optString("platform")+", details and download");
             }
             int remaining=matches.size()%columns;
@@ -154,7 +167,7 @@ final class RecompScreen {
         body.addView(hero,new LinearLayout.LayoutParams(-1,ui.dpSize(viewport>=600?132:190)));
         Artwork.bind(hero,entry,"hero");
         body.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),20,MainActivity.WHITE));
-        LinearLayout actions=ui.row();body.addView(actions);
+        LinearLayout actions=viewport<600?ui.column():ui.row();body.addView(actions);
         body.addView(ui.text(entry.optString("description"),14,MainActivity.WHITE));
         body.addView(ui.text(entry.optString("version")+" · "+entry.optString("platform")+"\n"+entry.optString("repo")+
                 "\n"+entry.optString("assetName")+" · "+size(entry.optLong("size",-1)),13,MainActivity.LIME));
@@ -171,10 +184,18 @@ final class RecompScreen {
         if(!incompatible.isEmpty())body.addView(ui.text(incompatible,14,MainActivity.LIME));
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle("Release details").setView(scroll).setNegativeButton("Close",null).create();
-        if(incompatible.isEmpty()&&downloads.existing(entry)==null)
+         Intent installedLaunch=null;
+         try {installedLaunch=ui.getPackageManager().getLaunchIntentForPackage(entry.optString("package"));} catch(Exception ignored) {}
+         if(installedLaunch!=null) {
+             Intent launch=installedLaunch;
+             actions.addView(ui.button("Open installed build",true,()->{
+                 try{ui.startActivity(launch);}catch(Exception e){ui.showError("Could not open this build: "+e.getMessage());}
+             }));
+         }
+         if(incompatible.isEmpty()&&downloads.existing(entry)==null)
             actions.addView(ui.button("Download APK · "+size(entry.optLong("size",-1)),true,()->{
                 dialog.dismiss();
-                ui.work("Starting download",()->{downloads.enqueue(entry);ui.setTab("Recomps");return "Download started";});
+                 ui.work("Starting download",()->{downloads.enqueue(entry);ui.setTab("Downloads");return "Download started";});
             }));
         else if(downloads.existing(entry)!=null)body.addView(ui.text("This release is in Downloads.",13,MainActivity.LIME));
         body.addView(ui.button("Project page",false,()->openProject(entry.optString("repo"))));
@@ -186,13 +207,16 @@ final class RecompScreen {
     }
     private void fillDownloads() {
         if(downloadList==null)return;downloadList.removeAllViews();
-        if(store.recompDownloads().length()==0)return;
-        downloadList.addView(ui.heading("Downloads",22,MainActivity.NAVY));
+        if(store.recompDownloads().length()==0) {
+            if("Downloads".equals(ui.currentTab()))ui.note(downloadList,"Nothing downloaded yet","Browse Recomps and choose an Android release to add it here.");
+            return;
+        }
+        if(!"Downloads".equals(ui.currentTab()))downloadList.addView(ui.heading("Downloads",22,MainActivity.INK));
         for(int i=store.recompDownloads().length()-1;i>=0;i--) {
             JSONObject record=store.recompDownloads().optJSONObject(i);
             RecompDownloads.Status status=downloads.status(record);
             LinearLayout c=ui.card(downloadList);
-            c.addView(AppIcons.row(ui,record.optString("name"),record.optString("package"),17,MainActivity.NAVY));
+            c.addView(AppIcons.row(ui,record.optString("name"),record.optString("package"),17,MainActivity.INK));
             c.addView(ui.text(record.optString("version")+" · "+status.label+
                     (status.total>0?" · "+size(status.downloaded)+" / "+size(status.total):""),13,MainActivity.MUTED));
             if(status.code==DownloadManager.STATUS_SUCCESSFUL) {

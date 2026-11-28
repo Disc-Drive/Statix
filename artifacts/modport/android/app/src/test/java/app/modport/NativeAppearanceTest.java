@@ -62,7 +62,7 @@ public class NativeAppearanceTest {
     }
     @Test public void landscapeScreensRenderRealNativeViews() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
-        for(String tab:new String[]{"Home","Recomps","Games","ROMs","Browse","Library","Settings"}) {
+        for(String tab:new String[]{"Home","Recomps","Games","ROMs","Emulators","Downloads","Settings","Library"}) {
             activity.navigate(tab);
             render(activity,tab.toLowerCase(Locale.ROOT)+"-landscape",1920,1080);
             assertNotNull(findText(activity.findViewById(android.R.id.content),"MODPORT"));
@@ -74,6 +74,15 @@ public class NativeAppearanceTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         for(String tab:new String[]{"Home","Recomps"}) {
             activity.navigate(tab);render(activity,tab.toLowerCase(Locale.ROOT)+"-portrait",822,1782);
+        }
+        activity.finish();
+    }
+    @Test public void savedLightModeRendersAlongsideDefaultDarkMode() throws Exception {
+        store.state.put("appearance","light");store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        assertTrue(activity.isLightAppearance());
+        for(String tab:new String[]{"Home","Recomps","Emulators","Downloads","Settings"}){
+            activity.navigate(tab);render(activity,tab.toLowerCase(Locale.ROOT)+"-light-landscape",1920,1080);
         }
         activity.finish();
     }
@@ -92,7 +101,7 @@ public class NativeAppearanceTest {
         assertTrue(home.requestFocusFromTouch());assertTrue(home.hasFocus());
         activity.navigate("Home");activity.finish();
     }
-    @Test public void installedGameTilesKeepTheirAppIconsAndModActions() throws Exception {
+    @Test public void installedGameTilesKeepTheirAppIconsAndLaunchActions() throws Exception {
         org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());
         for(int i=0;i<2;i++) {
             android.content.pm.PackageInfo pkg=new android.content.pm.PackageInfo();
@@ -112,8 +121,7 @@ public class NativeAppearanceTest {
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         assertNotNull(findText(root,"Installed game 0"));assertNotNull(findText(root,"Installed game 1"));
         List<ImageView> icons=new ArrayList<>();findImages(root,icons);assertTrue(icons.size()>=3);
-        TextView mods=findText(root,"Mods");assertNotNull(mods);mods.performClick();
-        assertEquals("com.example.installedgame0",org.robolectric.util.ReflectionHelpers.getField(activity,"packageFilter"));
+        assertNotNull(findText(root,"Open"));assertNull(findText(root,"Mods"));
         activity.finish();
     }
     private void render(MainActivity activity,String name,int width,int height) throws Exception {
