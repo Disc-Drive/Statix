@@ -31,8 +31,10 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 ## Product
 
 - The user wants both launcher themes/layouts and game mods/patches for Android handhelds.
-- The first version is browser-based: catalog entries and compatibility information are illustrative demo content; saved selections are local to the browser.
-- Do not describe browser library changes as installation on a physical device. Native installation requires a separate device bridge.
+- The requested product is an installable Android APK, not a website. The existing web version is only a prototype with illustrative demo content.
+- Retroid Pocket Nova is the current sole target because it is the only device the user has handy to test with.
+- The Android app must include actual mod installation, not just marketplace browsing or library tracking. Confirm the initial launcher/game and mod format before implementing installation.
+- Do not describe browser library changes as installation on a physical device.
 
 ## User preferences
 
