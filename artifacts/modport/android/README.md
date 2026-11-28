@@ -24,6 +24,19 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- New recomp downloads automatically verify SHA-256, APK package identity, and
+  the signer when provided before opening Android's installer. If Modport is not
+  yet allowed to install apps, it opens Android's permission page and continues
+  after approval. No notification-shade interaction is required.
+- Handoffs run only while Modport is foregrounded, because Android restricts
+  background activity launches. Completion broadcasts are hints, not trusted
+  proof: actual Download Manager status and the APK are checked. Finished
+  background downloads continue when Modport resumes, including after process
+  restart. Cancelling install permission or the installer does not loop; an
+  explicit Install action can retry. Existing completed downloads stay manual.
+- The refined library uses compact controls, portrait covers, restrained focus
+  outlines, consistent medium-weight typography, and neutral missing-icon
+  monograms instead of stock Android placeholders. Installed app icons remain.
 - **Current focus: recomps and emulation.** Dark mode is the default; Settings →
   Appearance offers a saved Light option. Primary navigation covers Home,
   Recomps, ROMs, Games, Emulators, Downloads, and Settings. Mod sources and ZIP

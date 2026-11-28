@@ -44,6 +44,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
 - Recomp browsing uses Recompa's public catalog and authors' GitHub APK releases, separate from ZIP mod installation.
+- New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
 
 ## User preferences
 
@@ -51,6 +52,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
 - Visual redesigns must target the native APK, not the website or canvas mockups. The user wants an experience like DroidPorts and Recompa.
 - Offer dark mode; default to dark with a saved light appearance option.
+- The user wants a premium, uncluttered feel like Recompa.
 
 ## Gotchas
 

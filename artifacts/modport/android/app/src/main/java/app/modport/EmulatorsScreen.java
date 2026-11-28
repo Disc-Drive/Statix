@@ -11,8 +11,9 @@ final class EmulatorsScreen {
     private final ModStore store;
     EmulatorsScreen(MainActivity ui,ModStore store){this.ui=ui;this.store=store;}
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("Emulators",28,MainActivity.INK));
-        parent.addView(ui.text("Choose the installed apps you use for emulation.",13,MainActivity.MUTED));
+        parent.addView(ui.text("PLAY",10,MainActivity.ORANGE));
+        parent.addView(ui.heading("Emulators",27,MainActivity.INK));
+        parent.addView(ui.text("Your installed players, one tap away.",13,MainActivity.MUTED));
         parent.addView(ui.button("Add emulator",true,this::add));
         parent.addView(ui.button("ROM collection",false,()->ui.navigate("ROMs")));
         Map<String,Emulation.App> installed=new HashMap<>();
@@ -23,8 +24,8 @@ final class EmulatorsScreen {
             Emulation.App app=installed.get(pkg);
             LinearLayout card=ui.card(parent);
             card.addView(AppIcons.row(ui,app==null?pkg:app.name,pkg,20,MainActivity.INK));
-            if(app!=null)card.addView(ui.button("Open emulator",true,()->new Emulation(ui,store).launchApp(pkg)));
-            else card.addView(ui.text("Not installed",13,MainActivity.MUTED));
+            if(app!=null)card.addView(ui.button("Open",true,()->new Emulation(ui,store).launchApp(pkg)));
+            else card.addView(ui.text("App not installed",12,MainActivity.MUTED));
             card.addView(ui.button("Remove shortcut",false,()->ui.work("Removing shortcut",()->{
                 JSONArray next=new JSONArray();
                 for(int j=0;j<store.emulators().length();j++)if(!pkg.equals(store.emulators().optString(j)))next.put(store.emulators().optString(j));

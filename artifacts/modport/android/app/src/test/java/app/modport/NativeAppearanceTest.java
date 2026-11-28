@@ -110,6 +110,7 @@ public class NativeAppearanceTest {
             pkg.applicationInfo.packageName=pkg.packageName;pkg.applicationInfo.nonLocalizedLabel="Installed game "+i;
             pkg.applicationInfo.category=android.content.pm.ApplicationInfo.CATEGORY_GAME;
             pkg.applicationInfo.enabled=true;pm.installPackage(pkg);
+            pm.setApplicationIcon(pkg.packageName,context.getDrawable(R.drawable.ic_modport));
             android.content.pm.ResolveInfo launch=new android.content.pm.ResolveInfo();
             launch.activityInfo=new android.content.pm.ActivityInfo();
             launch.activityInfo.packageName=pkg.packageName;launch.activityInfo.name=pkg.packageName+".Main";

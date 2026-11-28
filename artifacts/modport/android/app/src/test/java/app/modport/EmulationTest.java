@@ -50,7 +50,7 @@ public class EmulationTest {
         activity.navigate("Settings");
         TextView secondary=findText(activity.findViewById(android.R.id.content),"Manage ROM scans");
         secondary.getOnFocusChangeListener().onFocusChange(secondary,true);
-        assertEquals(MainActivity.NAVY,secondary.getCurrentTextColor());
+        assertEquals(MainActivity.INK,secondary.getCurrentTextColor());
         secondary.getOnFocusChangeListener().onFocusChange(secondary,false);
         assertEquals(MainActivity.INK,secondary.getCurrentTextColor());
         Spinner appearance=findSpinner(activity.findViewById(android.R.id.content));assertNotNull(appearance);

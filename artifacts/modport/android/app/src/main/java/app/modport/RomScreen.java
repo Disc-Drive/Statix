@@ -17,7 +17,10 @@ final class RomScreen {
     RomScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("ROM collection",28,MainActivity.INK));
+        LinearLayout intro=ui.column();
+        intro.addView(ui.text("YOUR FILES",10,MainActivity.ORANGE));
+        intro.addView(ui.heading("ROM collection",27,MainActivity.INK));
+        parent.addView(intro);
         parent.addView(ui.button("Choose ROM folder",true,ui::pickRomFolder));
         if(store.romRoots().length()>0)parent.addView(ui.button("Rescan saved folders",false,()->ui.work("Scanning ROM folders",()->{
             int scanned=0;ArrayList<String> errors=new ArrayList<>();
@@ -35,9 +38,10 @@ final class RomScreen {
         })));
         for(int i=0;i<store.romRoots().length();i++) {
             JSONObject root=store.romRoots().optJSONObject(i);
-            LinearLayout c=ui.card(parent);c.addView(ui.heading(root.optString("label"),18,MainActivity.INK));
-            c.addView(ui.text(root.optJSONArray("roms").length()+" matching files · "+root.optInt("folders")+" folders read\nLast scan: "+
-                    DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(root.optLong("scannedAt"))),13,MainActivity.MUTED));
+            LinearLayout c=ui.card(parent);c.addView(ui.text("SAVED FOLDER",10,MainActivity.ORANGE));
+            c.addView(ui.heading(root.optString("label"),17,MainActivity.INK));
+            c.addView(ui.text(root.optJSONArray("roms").length()+" matching files · "+root.optInt("folders")+" folders · scanned "+
+                    DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(root.optLong("scannedAt"))),12,MainActivity.MUTED));
             if(root.optBoolean("limited")||root.optInt("warnings")>0)c.addView(ui.text("Partial scan: "+root.optInt("warnings")+" unreadable/skipped folders or entries"+
                     (root.optBoolean("limited")?" · scan limit reached":"")+". Try a smaller folder.",13,MainActivity.INK));
             c.addView(ui.button("Forget scan folder",false,()->new AlertDialog.Builder(ui).setTitle("Forget this scan?")
@@ -50,8 +54,9 @@ final class RomScreen {
         }
         EditText search=new EditText(ui);search.setSingleLine(true);search.setTextColor(MainActivity.INK);
         search.setHintTextColor(MainActivity.MUTED);search.setHint("Search ROM names or paths…");
-        search.setPadding(ui.dpSize(12),ui.dpSize(8),ui.dpSize(12),ui.dpSize(8));
-        search.setBackground(ui.rounded(MainActivity.SURFACE,10));parent.addView(search);
+        search.setTextSize(14);
+        search.setPadding(ui.dpSize(14),ui.dpSize(7),ui.dpSize(14),ui.dpSize(7));
+        search.setBackground(ui.rounded(MainActivity.SURFACE,9));parent.addView(search);
         TreeSet<String> systems=new TreeSet<>();
         for(JSONObject rom:allRoms())systems.add(rom.optString("system"));
         ArrayList<String> labels=new ArrayList<>();labels.add("All systems");labels.addAll(systems);
@@ -82,11 +87,17 @@ final class RomScreen {
             if(!system.equals("All systems")&&!system.equals(rom.optString("system")))continue;
             if(!(rom.optString("name")+" "+rom.optString("path")).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))continue;
             count++;if(shown>=limit)continue;shown++;
-            LinearLayout c=ui.card(results);c.addView(ui.text(rom.optString("system").toUpperCase(Locale.ROOT),10,MainActivity.MUTED));
-            c.addView(ui.heading(rom.optString("name"),17,MainActivity.INK));
+            LinearLayout c=ui.card(results);
+            LinearLayout titleRow=ui.row();
+            LinearLayout identification=ui.column();
+            identification.addView(ui.text(rom.optString("system").toUpperCase(Locale.ROOT),10,MainActivity.ORANGE));
+            identification.addView(ui.heading(rom.optString("name"),17,MainActivity.INK));
+            titleRow.addView(identification,new LinearLayout.LayoutParams(0,-2,1));
             long size=rom.optLong("size",-1);
-            c.addView(ui.text(rom.optString("system")+"\n"+rom.optString("path")+
-                    (size>=0?"\n"+String.format(Locale.ROOT,"%.1f MiB",size/(1024.0*1024.0)):"\nSize unavailable"),12,MainActivity.MUTED));
+            titleRow.addView(ui.text(size>=0?String.format(Locale.ROOT,"%.1f MiB",size/(1024.0*1024.0)):"",11,MainActivity.MUTED));
+            c.addView(titleRow);
+            TextView path=ui.text(rom.optString("path"),11,MainActivity.MUTED);
+            path.setSingleLine(true);path.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);c.addView(path);
             c.addView(ui.button("Open with emulator",true,()->new Emulation(ui,store).open(rom)));
         }
         if(count==0)ui.note(results,"No ROMs found","Choose a folder or change your filters.");

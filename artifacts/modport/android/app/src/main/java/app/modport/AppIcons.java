@@ -1,6 +1,7 @@
 package app.modport;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.*;
@@ -14,16 +15,29 @@ final class AppIcons {
         LinearLayout row=new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0,dp(context,5),0,dp(context,5));
-        Drawable icon;
-        try{icon=context.getPackageManager().getApplicationIcon(pkg);}
-        catch(Exception unavailable){icon=context.getPackageManager().getDefaultActivityIcon();}
-        ImageView image=new ImageView(context);image.setImageDrawable(icon);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams imageParams=new LinearLayout.LayoutParams(iconSize,iconSize);
-        imageParams.setMargins(0,0,gap,0);row.addView(image,imageParams);
+        imageParams.setMargins(0,0,gap,0);
+        try {
+            Drawable icon=context.getPackageManager().getApplicationIcon(pkg);
+            ImageView image=new ImageView(context);image.setImageDrawable(icon);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(image,imageParams);
+        } catch(Exception unavailable) {
+            TextView fallback=new TextView(context);
+            String initials=name==null||name.trim().isEmpty()?"·":name.trim().substring(0,1).toUpperCase(java.util.Locale.ROOT);
+            boolean darkSurface=isLight(color);
+            fallback.setText(initials);fallback.setTextColor(darkSurface?MainActivity.WHITE:MainActivity.NAVY);
+            fallback.setTextSize(Math.max(12,size-2));fallback.setGravity(Gravity.CENTER);
+            fallback.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            android.graphics.drawable.GradientDrawable plate=new android.graphics.drawable.GradientDrawable();
+            plate.setColor(darkSurface?Color.rgb(48,60,70):Color.rgb(215,220,214));
+            plate.setCornerRadius(dp(context,8));fallback.setBackground(plate);
+            fallback.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(fallback,imageParams);
+        }
         TextView label=new TextView(context);label.setText(name);label.setTextSize(size);label.setTextColor(color);
-        label.setTypeface(Typeface.DEFAULT,size>=20?Typeface.BOLD:Typeface.NORMAL);
+        label.setTypeface(Typeface.create(size>=20?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
         row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         return row;
     }
@@ -39,4 +53,5 @@ final class AppIcons {
         };
     }
     private static int dp(Context context,int n){return Math.round(n*context.getResources().getDisplayMetrics().density);}
+    private static boolean isLight(int color){return (Color.red(color)*299+Color.green(color)*587+Color.blue(color)*114)/1000>150;}
 }

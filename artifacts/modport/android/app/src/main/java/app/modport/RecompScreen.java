@@ -34,11 +34,11 @@ final class RecompScreen {
         int screenDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
         LinearLayout toolbar=ui.row();
         LinearLayout title=ui.column();
-        title.addView(ui.heading("Recomps & ports",screenDp>=520?24:26,MainActivity.INK));
+        title.addView(ui.heading("Recomps",screenDp>=520?25:26,MainActivity.INK));
         String updated=store.state.optLong("recompFetchedAt")>0?" · Updated "+
                 java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT)
                         .format(new Date(store.state.optLong("recompFetchedAt"))):"";
-        title.addView(ui.text("Recompa · native builds"+updated,10,MainActivity.MUTED));
+        title.addView(ui.text("RECOMPA  /  NATIVE BUILDS"+updated,10,MainActivity.MUTED));
         Button refreshButton=ui.button(store.recomps().length()==0?"Load catalog":"Refresh catalog",true,()->refresh(ui,store));
         Button downloadsButton=ui.button("Downloads",false,()->ui.navigate("Downloads"));
         if(screenDp>=520) {
@@ -121,31 +121,34 @@ final class RecompScreen {
                 store.recomps().length()==0?"Load the Recompa catalog to browse Android releases.":"Try another search or filter.");
         else {
             int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
-            int columns=widthDp<520?2:widthDp<850?3:widthDp<1200?5:6;
+            int columns=widthDp<520?2:widthDp<700?3:widthDp<850?4:6;
             LinearLayout row=null;
             for(int i=0;i<matches.size();i++) {
                 if(i%columns==0){row=ui.row();row.setGravity(Gravity.TOP);results.addView(row);}
                 JSONObject entry=matches.get(i);
-                LinearLayout c=ui.column();c.setPadding(ui.dpSize(6),ui.dpSize(6),ui.dpSize(6),ui.dpSize(6));
-                c.setBackground(ui.rounded(MainActivity.SURFACE,12));
+                LinearLayout c=ui.column();c.setPadding(ui.dpSize(5),ui.dpSize(5),ui.dpSize(5),ui.dpSize(8));
+                c.setBackground(ui.rounded(MainActivity.SURFACE,10));
                 LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);
                 cp.setMargins(ui.dpSize(3),ui.dpSize(4),ui.dpSize(3),ui.dpSize(4));row.addView(c,cp);
                 ImageView cover=new ImageView(ui);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                cover.setBackground(ui.rounded(MainActivity.LINE,8));cover.setClipToOutline(true);
-                int tileWidth=(ui.getResources().getDisplayMetrics().widthPixels-ui.dpSize(36)-columns*ui.dpSize(6))/columns;
-                int coverHeight=Math.max(ui.dpSize(145),Math.min(ui.dpSize(225),
-                        Math.round(tileWidth*(widthDp>=850?1.05f:1.2f))));
-                c.addView(cover,new LinearLayout.LayoutParams(-1,coverHeight));
+                cover.setBackground(ui.rounded(MainActivity.LINE,7));cover.setClipToOutline(true);
+                int tileWidthDp=Math.max(88,(widthDp-44-columns*6)/columns);
+                int coverHeightDp=Math.max(148,Math.min(232,Math.round(tileWidthDp*1.38f)));
+                c.addView(cover,new LinearLayout.LayoutParams(-1,ui.dpSize(coverHeightDp)));
                 Artwork.bind(cover,entry,"cover");
-                c.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),14,MainActivity.INK));
-                c.addView(ui.text(entry.optString("platform")+"  ·  "+entry.optString("type"),11,MainActivity.MUTED));
+                LinearLayout identity=AppIcons.row(ui,entry.optString("name"),entry.optString("package"),14,MainActivity.INK);
+                TextView name=(TextView)identity.getChildAt(1);
+                name.setMinLines(2);name.setMaxLines(2);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                c.addView(identity);
+                TextView metadata=ui.text(entry.optString("platform")+"  /  "+entry.optString("type"),10,MainActivity.MUTED);
+                metadata.setSingleLine(true);metadata.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(metadata);
                 String incompatible=RecompCatalog.incompatibility(entry,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
-                if(!incompatible.isEmpty())c.addView(ui.text(incompatible,11,MainActivity.INK));
+                if(!incompatible.isEmpty())c.addView(ui.text(incompatible,10,MainActivity.INK));
                 c.setFocusable(true);c.setClickable(true);
                 c.setOnClickListener(v->details(entry));
                 c.setOnFocusChangeListener((v,focused)->{
-                    android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,12);
-                    if(focused)background.setStroke(ui.dpSize(2),ui.isLightAppearance()?MainActivity.NAVY:MainActivity.LIME);
+                    android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,10);
+                    if(focused)background.setStroke(ui.dpSize(2),MainActivity.ORANGE);
                     v.setBackground(background);
                 });
                 c.setContentDescription(entry.optString("name")+", "+entry.optString("platform")+", details and download");
@@ -166,22 +169,22 @@ final class RecompScreen {
         int viewport=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
         body.addView(hero,new LinearLayout.LayoutParams(-1,ui.dpSize(viewport>=600?132:190)));
         Artwork.bind(hero,entry,"hero");
-        body.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),20,MainActivity.WHITE));
+        body.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),20,MainActivity.INK));
         LinearLayout actions=viewport<600?ui.column():ui.row();body.addView(actions);
-        body.addView(ui.text(entry.optString("description"),14,MainActivity.WHITE));
+        body.addView(ui.text(entry.optString("description"),14,MainActivity.INK));
         body.addView(ui.text(entry.optString("version")+" · "+entry.optString("platform")+"\n"+entry.optString("repo")+
-                "\n"+entry.optString("assetName")+" · "+size(entry.optLong("size",-1)),13,MainActivity.LIME));
+                "\n"+entry.optString("assetName")+" · "+size(entry.optLong("size",-1)),12,MainActivity.MUTED));
         JSONArray assets=entry.optJSONArray("assets");
         if(assets!=null&&assets.length()>0) {
             body.addView(ui.heading("Game files",17,MainActivity.WHITE));
             for(int i=0;i<Math.min(assets.length(),12);i++){
                 JSONObject asset=assets.optJSONObject(i);if(asset==null)continue;
                 body.addView(ui.text(asset.optString("label",asset.optString("id","Game data"))+
-                        "\n"+asset.optString("instructions_md",""),13,MainActivity.WHITE));
+                        "\n"+asset.optString("instructions_md",""),13,MainActivity.INK));
             }
         }
         String incompatible=RecompCatalog.incompatibility(entry,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
-        if(!incompatible.isEmpty())body.addView(ui.text(incompatible,14,MainActivity.LIME));
+        if(!incompatible.isEmpty())body.addView(ui.text(incompatible,13,MainActivity.ORANGE));
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle("Release details").setView(scroll).setNegativeButton("Close",null).create();
          Intent installedLaunch=null;
@@ -219,15 +222,17 @@ final class RecompScreen {
             c.addView(AppIcons.row(ui,record.optString("name"),record.optString("package"),17,MainActivity.INK));
             c.addView(ui.text(record.optString("version")+" · "+status.label+
                     (status.total>0?" · "+size(status.downloaded)+" / "+size(status.total):""),13,MainActivity.MUTED));
+            String installState=record.optString("autoInstall","");
+            String installMessage="";
+            if("awaitingPermission".equals(installState))installMessage="Waiting for installer permission";
+            else if("permissionNeeded".equals(installState))installMessage="Allow Modport to install this package";
+            else if("opened".equals(installState))installMessage="Installer opened";
+            else if("pending".equals(installState)&&status.code==DownloadManager.STATUS_SUCCESSFUL)installMessage="Preparing installer";
+            else if("failed".equals(installState))installMessage=record.optString("installError","Install could not be prepared");
+            if(!installMessage.isEmpty())c.addView(ui.text(installMessage,12,
+                    "failed".equals(installState)||"permissionNeeded".equals(installState)?MainActivity.ORANGE:MainActivity.MUTED));
             if(status.code==DownloadManager.STATUS_SUCCESSFUL) {
-                c.addView(ui.button("Verify & open APK",true,()->{
-                    final Uri[] verified={null};
-                    ui.work("Checking APK",()->{verified[0]=downloads.verify(record);return "";},()->{
-                        try{ui.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(verified[0],"application/vnd.android.package-archive")
-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}
-                        catch(Exception e){ui.showError("Could not open the Android installer: "+e.getMessage());}
-                    });
-                }));
+                c.addView(ui.button("failed".equals(installState)?"Retry install":"Install",true,()->ui.installRecomp(record)));
             }
             c.addView(ui.button(status.code==DownloadManager.STATUS_RUNNING||status.code==DownloadManager.STATUS_PENDING?"Cancel download":"Remove download",false,()->
                     new AlertDialog.Builder(ui).setTitle("Remove download?").setMessage("Deletes the downloaded APK, not the installed app.")

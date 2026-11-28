@@ -110,6 +110,7 @@ public class RecompFeaturesTest {
         catch(IOException expected){assertTrue(expected.getMessage().contains("Checksum mismatch"));}
     }
     @Test public void appIdentityIncludesAnIconAndLabel() {
+        Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
         LinearLayout identity=AppIcons.row(context,"Installed app",context.getPackageName(),20,MainActivity.NAVY);
         assertTrue(identity.getChildAt(0) instanceof ImageView);
         assertNotNull(((ImageView)identity.getChildAt(0)).getDrawable());
@@ -141,8 +142,8 @@ public class RecompFeaturesTest {
         activity.navigate("Recomps");
         String text=allText(activity.findViewById(android.R.id.content));
         assertTrue(text.contains("Test Game"));
-        assertTrue(text.contains("Recomps & ports"));
-        assertTrue(text.contains("Recompa"));
+        assertTrue(text.contains("Recomps"));
+        assertTrue(text.toLowerCase(java.util.Locale.ROOT).contains("recompa"));
         View details=findDetails(activity.findViewById(android.R.id.content));
         assertNotNull(details);details.performClick();
         AlertDialog release=ShadowAlertDialog.getLatestAlertDialog();

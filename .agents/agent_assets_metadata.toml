@@ -70,3 +70,17 @@ mtime_ms = 1795907147282
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/ea106f25-889f-4cd6-a60a-f23c2820b964/97bdf56c-8d69-4a4f-8b30-ded903eb58b6"
 storage_version_token = "1795907170901826"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "h4nwr4EPL2OrSw_xgvn6L"
+uri = "file://generated-artifacts/modport/Modport-0.6.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.6.0 — Android APK"
+description = "Refined native library, dark/light themes, and automatic verified handoff to Android’s installer. Same signing key as 0.5.0."
+logical_id = "b33fbe55-f55a-4d70-a04b-b33b1712a6e0"
+content_hash = "sha256:d37ce0b5cb235462ac034c01a8a58df91e98bcc1000341c7a4c62f5138de1257"
+size = 173305
+mtime_ms = 1795908637823
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b33fbe55-f55a-4d70-a04b-b33b1712a6e0/93236eef-c499-4920-98bb-6bd543754d7b"
+storage_version_token = "1795908656519158"
+content_type = "application/octet-stream"

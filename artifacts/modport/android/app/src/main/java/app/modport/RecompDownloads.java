@@ -45,9 +45,15 @@ final class RecompDownloads {
         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         request.setDestinationInExternalFilesDir(context,Environment.DIRECTORY_DOWNLOADS,hash+".apk");
         long id=manager.enqueue(request);
-        JSONObject record=new JSONObject(entry.toString()).put("downloadId",id);
-        try {store.recompDownloads().put(record);store.save();}
-        catch(Exception e){manager.remove(id);throw e;}
+        JSONObject record=new JSONObject(entry.toString()).put("downloadId",id).put("autoInstall","pending");
+        Object declined=store.state.opt("installPermissionDeclined");
+        int index=store.recompDownloads().length();
+        try {store.recompDownloads().put(record);store.state.put("installPermissionDeclined",false);store.save();}
+        catch(Exception e){
+            store.recompDownloads().remove(index);
+            if(declined==null)store.state.remove("installPermissionDeclined");else store.state.put("installPermissionDeclined",declined);
+            manager.remove(id);throw e;
+        }
     }
     static final class Status {
         int code;long downloaded,total;String label;

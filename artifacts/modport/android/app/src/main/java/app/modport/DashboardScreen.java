@@ -18,72 +18,75 @@ final class DashboardScreen {
     DashboardScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("Your game shelf",28,MainActivity.INK));
-        parent.addView(ui.text("RECOMPS · ROMS · EMULATION",10,MainActivity.MUTED));
-        parent.addView(ui.button("Customize dashboard",true,this::customize));
         int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
+        LinearLayout masthead=ui.row();
+        LinearLayout intro=ui.column();
+        intro.addView(ui.heading("Game shelf",widthDp>=600?27:25,MainActivity.INK));
+        masthead.addView(intro,new LinearLayout.LayoutParams(0,-2,1));
+        Button customize=ui.button("Customize dashboard",false,this::customize);
+        customize.setContentDescription("Customize dashboard sections");
+        masthead.addView(customize);parent.addView(masthead);
         if(store.featureVisible("recomps")) {
             LinearLayout feature=ui.card(parent);feature.setOrientation(LinearLayout.HORIZONTAL);
-            feature.setGravity(Gravity.CENTER_VERTICAL);feature.setBackground(ui.rounded(MainActivity.DEEP,15));
+            feature.setGravity(Gravity.CENTER_VERTICAL);feature.setBackground(ui.rounded(MainActivity.DEEP,14));
             JSONObject featured=store.recomps().optJSONObject(0);
             ImageView art=new ImageView(ui);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setBackground(ui.rounded(MainActivity.LINE,9));art.setClipToOutline(true);
-            int coverWidth=ui.dpSize(widthDp<520?82:104);
-            int coverHeight=ui.dpSize(widthDp<520?116:136);
+            int coverWidth=ui.dpSize(widthDp<520?76:106);
+            int coverHeight=ui.dpSize(widthDp<520?112:136);
             feature.addView(art,new LinearLayout.LayoutParams(coverWidth,coverHeight));
             LinearLayout featureInfo=ui.column();featureInfo.setPadding(ui.dpSize(12),0,0,0);
             feature.addView(featureInfo,new LinearLayout.LayoutParams(0,-2,1));
-            featureInfo.addView(ui.text("RECOMPS & PORTS",10,MainActivity.LIME));
+            featureInfo.addView(ui.text("FEATURED",10,MainActivity.ORANGE));
             if(featured!=null) {
                 Artwork.bind(art,featured,"cover");
-                featureInfo.addView(AppIcons.row(ui,featured.optString("name"),featured.optString("package"),17,MainActivity.WHITE));
-                featureInfo.addView(ui.text(featured.optString("platform")+" · "+featured.optString("type"),12,MainActivity.WHITE));
+                featureInfo.addView(AppIcons.row(ui,featured.optString("name"),featured.optString("package"),
+                        widthDp>=600?19:17,MainActivity.WHITE));
+                featureInfo.addView(ui.text(featured.optString("platform")+" · "+featured.optString("type"),12,android.graphics.Color.rgb(173,185,191)));
             } else {
-                art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                art.setImageDrawable(ui.getApplicationInfo().loadIcon(ui.getPackageManager()));
-                featureInfo.addView(ui.heading("Browse native game builds",18,MainActivity.WHITE));
-                featureInfo.addView(ui.text("Explore releases in Recompa.",12,MainActivity.WHITE));
+                art.setBackground(ui.rounded(MainActivity.SURFACE,9));
+                featureInfo.addView(ui.heading("Explore native builds",18,MainActivity.WHITE));
+                featureInfo.addView(ui.text("Find a community-made game port.",12,MainActivity.MUTED));
             }
-            featureInfo.addView(ui.button("Browse catalog",true,()->ui.navigate("Recomps")));
+            featureInfo.addView(ui.button("Browse catalog",false,()->ui.navigate("Recomps")));
         }
         int shown=0;
         LinearLayout grid=ui.column();parent.addView(grid);
         ArrayList<LinearLayout> rows=new ArrayList<>();
         int columns=widthDp>=900?3:widthDp>=600?2:1;
         if(store.featureVisible("roms")) {
-            shown++;int files=0,archives=0;Set<String> seen=new HashSet<>();
+            shown++;int files=0;Set<String> seen=new HashSet<>();
             for(int i=0;i<store.romRoots().length();i++) {
                 JSONObject root=store.romRoots().optJSONObject(i);
                 JSONArray roms=root.optJSONArray("roms");
                 for(int j=0;j<roms.length();j++) {
                     JSONObject rom=roms.optJSONObject(j);
                     if(!seen.add(RomScanner.identity(rom.optString("uri"))))continue;
-                    files++;if(rom.optBoolean("archive"))archives++;
+                    files++;
                 }
             }
-            LinearLayout c=sectionCard();c.addView(ui.heading("ROM collection",18,MainActivity.INK));
-            c.addView(ui.text(files+" files · "+archives+" archives · "+store.romRoots().length()+" folders",14,MainActivity.MUTED));
-            c.addView(ui.button("Scan & browse ROMs",true,()->ui.navigate("ROMs")));
+            LinearLayout c=sectionCard();c.addView(ui.heading("ROM collection",19,MainActivity.INK));
+            c.addView(ui.text(files+" files · "+store.romRoots().length()+" folders",13,MainActivity.MUTED));
+            c.addView(ui.button("Browse ROMs",false,()->ui.navigate("ROMs")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
         if(store.featureVisible("games")) {
             shown++;LinearLayout c=sectionCard();
-            c.addView(ui.heading("Installed games",18,MainActivity.INK));
-            c.addView(ui.text(ui.gameCount()+" games installed",14,MainActivity.MUTED));
-            c.addView(ui.button("View installed games",false,()->ui.navigate("Games")));
+            c.addView(ui.heading("Games",19,MainActivity.INK));
+            c.addView(ui.text(ui.gameCount()+" installed",13,MainActivity.MUTED));
+            c.addView(ui.button("Open games",false,()->ui.navigate("Games")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
         if(store.featureVisible("emulators")) {
             shown++;JSONArray emulators=store.emulators();
-            LinearLayout c=sectionCard();c.addView(ui.heading("Emulators",18,MainActivity.INK));
-            c.addView(ui.text(emulators.length()+" saved launch choices",14,MainActivity.MUTED));
+            LinearLayout c=sectionCard();c.addView(ui.heading("Emulators",19,MainActivity.INK));
+            c.addView(ui.text(emulators.length()+" shortcuts",13,MainActivity.MUTED));
             c.addView(ui.button("Manage emulators",false,()->ui.navigate("Emulators")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
         if(store.featureVisible("quickActions")) {
-            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Quick actions",18,MainActivity.INK));
-            c.addView(ui.button("Choose ROM folder",true,ui::pickRomFolder));
-            c.addView(ui.button("Open emulators",false,()->ui.navigate("Emulators")));
+            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Jump back in",19,MainActivity.INK));
+            c.addView(ui.button("Choose ROM folder",false,ui::pickRomFolder));
             c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
@@ -99,8 +102,8 @@ final class DashboardScreen {
         rows.get(index/columns).addView(card,lp);
     }
     private LinearLayout sectionCard() {
-        LinearLayout card=ui.column();card.setPadding(ui.dpSize(14),ui.dpSize(10),ui.dpSize(14),ui.dpSize(11));
-        card.setBackground(ui.rounded(MainActivity.SURFACE,13));return card;
+        LinearLayout card=ui.column();card.setPadding(ui.dpSize(13),ui.dpSize(10),ui.dpSize(13),ui.dpSize(9));
+        card.setBackground(ui.rounded(MainActivity.SURFACE,11));return card;
     }
     void customize() {
         boolean[] selected=new boolean[KEYS.length];
