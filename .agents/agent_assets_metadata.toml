@@ -14,3 +14,17 @@ mtime_ms = 1795902675890
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/2d1831eb-279e-496a-8146-c9a6d1516093/99286282-90f6-4157-b9e1-b10a657e6bed"
 storage_version_token = "1795902687111004"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "RVYK2G4lUmSE0kNAW4FPZ"
+uri = "file://generated-artifacts/modport/Modport-0.2.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.2.0 Android APK"
+description = "Adds read-only ROM folder scanning and a customizable Home dashboard. Install over the previous test APK to retain your library. Physical Nova testing remains outstanding."
+logical_id = "8af97bad-c376-4d61-bd36-4df234977fa5"
+content_hash = "sha256:9176a2c2987a742c30cfe92232a40eb0b2c22af1793c7f3a38eca6190be90cb6"
+size = 58670
+mtime_ms = 1795903621142
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/8af97bad-c376-4d61-bd36-4df234977fa5/61686342-2a1b-4829-8a1b-6f412a47a785"
+storage_version_token = "1795903631010018"
+content_type = "application/octet-stream"

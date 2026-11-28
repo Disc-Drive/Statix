@@ -20,14 +20,14 @@ import java.util.concurrent.*;
 
 /** Native Android frontend; no web server or WebView required. */
 public final class MainActivity extends Activity {
-    private static final int NAVY = Color.rgb(29,33,55), PAPER = Color.rgb(244,240,232),
+    static final int NAVY = Color.rgb(29,33,55), PAPER = Color.rgb(244,240,232),
             ORANGE = Color.rgb(255,100,38), MUTED = Color.rgb(103,105,118),
             WHITE = Color.WHITE, LIME = Color.rgb(205,231,140);
-    private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11;
+    private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11, PICK_ROM_FOLDER = 12;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ModStore store;
     private LinearLayout screen, content, catalogList;
-    private String tab = "Browse", query = "", filter = "all", packageFilter = "", pendingModId = "";
+    private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
     private boolean busy = false, showAllApps = false;
     private final ArrayList<Game> games = new ArrayList<>();
     private AlertDialog progress;
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(NAVY);
         if (saved != null) {
             pendingModId = saved.getString("pendingModId", "");
-            tab = saved.getString("tab", "Browse");
+            tab = saved.getString("tab", "Home");
         }
         try {
             store = new ModStore(this);
@@ -74,6 +74,10 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config);
         if (!busy && store != null) render();
+    }
+    @Override public void onBackPressed() {
+        if(busy)return;
+        if(!tab.equals("Home"))navigate("Home");else super.onBackPressed();
     }
     @Override protected void onDestroy() {
         if (progress != null) progress.dismiss();
@@ -104,7 +108,7 @@ public final class MainActivity extends Activity {
         return null;
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
-    private LinearLayout column() {
+    LinearLayout column() {
         LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); return v;
     }
@@ -116,14 +120,14 @@ public final class MainActivity extends Activity {
     private GradientDrawable rounded(int color, int radius) {
         GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg;
     }
-    private TextView text(String value, int size, int color) {
+    TextView text(String value, int size, int color) {
         TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
         t.setPadding(0,dp(4),0,dp(5)); t.setLineSpacing(dp(2),1f); return t;
     }
-    private TextView heading(String value, int size, int color) {
+    TextView heading(String value, int size, int color) {
         TextView t = text(value,size,color); t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t;
     }
-    private Button button(String value, boolean primary, Runnable action) {
+    Button button(String value, boolean primary, Runnable action) {
         Button b = new Button(this); b.setText(value); b.setAllCaps(false); b.setTextSize(14);
         b.setTextColor(primary ? NAVY : NAVY);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(48));
@@ -131,12 +135,12 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2); lp.setMargins(0,dp(8),dp(8),dp(5)); b.setLayoutParams(lp);
         b.setOnClickListener(v -> { if (!busy) action.run(); }); return b;
     }
-    private LinearLayout card(LinearLayout parent) {
+    LinearLayout card(LinearLayout parent) {
         LinearLayout c=column(); c.setPadding(dp(18),dp(14),dp(18),dp(16)); c.setBackground(rounded(WHITE,18));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,dp(7),0,dp(7)); c.setLayoutParams(lp);
         parent.addView(c); return c;
     }
-    private void note(LinearLayout parent, String title, String body) {
+    void note(LinearLayout parent, String title, String body) {
         LinearLayout c=card(parent); c.setBackground(rounded(Color.rgb(232,235,218),16));
         c.addView(heading(title,16,NAVY)); c.addView(text(body,14,NAVY));
     }
@@ -157,21 +161,35 @@ public final class MainActivity extends Activity {
         content=column(); content.setPadding(dp(22),dp(14),dp(22),dp(24));
         scroll.addView(content); screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=row(); nav.setPadding(dp(8),dp(4),dp(8),dp(4)); nav.setBackgroundColor(NAVY);
-        for (String name : new String[]{"Browse","Games","Library","Settings"}) {
+        for (String name : new String[]{"Home","Browse","Games","Library","Settings"}) {
             Button b=button(name,false,()->{tab=name;render();});
-            b.setBackground(rounded(tab.equals(name)?ORANGE:NAVY,12));
-            b.setTextColor(tab.equals(name)?NAVY:PAPER);
+            boolean selected=tab.equals(name)||(tab.equals("ROMs")&&name.equals("Games"));
+            b.setBackground(rounded(selected?ORANGE:NAVY,12));
+            b.setTextColor(selected?NAVY:PAPER);
             b.setPadding(dp(4),0,dp(4),0); b.setTextSize(12); b.setSingleLine(true);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1); lp.setMargins(dp(3),0,dp(3),0); nav.addView(b,lp);
         }
         screen.addView(nav);
         setContentView(screen); screen.requestApplyInsets();
         switch(tab) {
+            case "Home": new DashboardScreen(this,store).render(content); break;
+            case "ROMs": new RomScreen(this,store).render(content); break;
             case "Games": renderGames(); break;
             case "Library": renderLibrary(); break;
             case "Settings": renderSettings(); break;
             default: renderBrowse();
         }
+    }
+    void navigate(String destination) {tab=destination;render();}
+    void setTab(String destination) {tab=destination;}
+    int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
+
+    void pickRomFolder() {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|
+                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try{startActivityForResult(intent,PICK_ROM_FOLDER);}
+        catch(ActivityNotFoundException e){message("Folder picker unavailable","Install or enable Android’s Files app.");}
     }
     private void renderBrowse() {
         LinearLayout hero=card(content); hero.setBackground(rounded(NAVY,20));
@@ -244,6 +262,7 @@ public final class MainActivity extends Activity {
     }
     private void renderGames() {
         content.addView(heading("On your Nova",29,NAVY));
+        content.addView(button("Scan & browse ROMs",true,()->navigate("ROMs")));
         content.addView(text("Real launchable apps detected by Android. Some games do not label themselves as games.",14,MUTED));
         LinearLayout controls=row();
         controls.addView(button(showAllApps?"Show games only":"Show all apps",false,()->{showAllApps=!showAllApps;render();}));
@@ -277,6 +296,8 @@ public final class MainActivity extends Activity {
     }
     private void renderSettings() {
         content.addView(heading("Built for your Nova",29,NAVY));
+        content.addView(button("Customize dashboard",true,()->new DashboardScreen(this,store).customize()));
+        content.addView(button("Manage ROM scans",false,()->navigate("ROMs")));
         note(content,"Standalone Android app","No browser server, account, or desktop bridge is required. Game detection and installation happen on this device. This build has not been verified on physical Nova hardware.");
         note(content,"What installation supports","Additive ZIP file overlays only. You select the exact destination with Android’s folder picker. Existing files are never overwritten. APK patching, IPS/BPS patches, scripts, root access, protected Android/data folders, and automatic game activation are not supported.");
         note(content,"Safety & storage","Remote ZIPs require a SHA-256 checksum. Checksums detect changes, not malicious authors. Only use sources you trust. Keep game saves backed up separately. App-private downloaded packages and receipts are lost if you clear app storage or uninstall Modport; deployed game files are not automatically removed.");
@@ -293,10 +314,10 @@ public final class MainActivity extends Activity {
                         store.save();return "Source forgotten. Cached entries are preserved.";
                     }))));
         }
-        content.addView(text("Modport 0.1.0 · package app.modport\nCurrent device: "+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.2.0 · package app.modport\nCurrent device: "+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
-    private Spinner spinner(List<String> items) {
+    Spinner spinner(List<String> items) {
         Spinner s=new Spinner(this);
         ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,items) {
             @Override public View getView(int position,View convertView,ViewGroup parent) {
@@ -359,7 +380,7 @@ public final class MainActivity extends Activity {
             work("Saving target app",()->{mod.put("gamePackage",pkg);store.save();return "Target saved. Open the mod again to install.";});
         }).setNegativeButton("Cancel",null).show();
     }
-    private void pickZip() {
+    void pickZip() {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
                 .addCategory(Intent.CATEGORY_OPENABLE);
         intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/zip","application/x-zip-compressed","application/octet-stream"});
@@ -384,7 +405,20 @@ public final class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(result!=RESULT_OK||data==null||data.getData()==null) return;
         Uri uri=data.getData();
-        if(request==IMPORT_ZIP) {
+        if(request==PICK_ROM_FOLDER) {
+            if((data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) {
+                message("Read access not granted","Choose a folder Android allows Modport to read.");return;
+            }
+            try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
+            catch(SecurityException e){message("Folder permission unavailable","Android did not grant persistent read access. Choose the folder again.");return;}
+            work("Scanning ROM folder",()->{
+                JSONObject scan=new RomScanner(getContentResolver()).scan(uri,this::updateProgress);
+                store.putRomRoot(scan);tab="ROMs";
+                return "Found "+scan.getJSONArray("roms").length()+" matching files. "+
+                        (scan.optBoolean("limited")||scan.optInt("warnings")>0?"This scan is partial; see its warning on the ROM screen. ":"")+
+                        "No ROM files were opened, moved, or modified. Archives are listed without inspecting their contents.";
+            });
+        } else if(request==IMPORT_ZIP) {
             String display="Imported mod";
             try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null)) {
                 if(c!=null&&c.moveToFirst()&&c.getString(0)!=null) display=c.getString(0).replaceFirst("(?i)\\.zip$","");
@@ -462,10 +496,10 @@ public final class MainActivity extends Activity {
             } catch(Exception e){file.delete();mod.remove("archive");throw e;}
         });
     }
-    private void updateProgress(String value) {
+    void updateProgress(String value) {
         runOnUiThread(()->{if(progressLabel!=null&&!isFinishing()&&!isDestroyed())progressLabel.setText(value);});
     }
-    private void work(String title,Task task) {
+    void work(String title,Task task) {
         if(busy) return;
         // Dismiss details/dialogs before showing a blocking operation.
         if(detailDialog!=null) {detailDialog.dismiss();detailDialog=null;}

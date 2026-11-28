@@ -24,6 +24,20 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- A customizable Home dashboard: show or hide ROM collection, installed games,
+  mod library, catalog sources, and quick actions. Choices persist across launches;
+  hiding a section never disables the feature or deletes its data.
+- Read-only, recursive ROM scans using Android's folder picker, including readable
+  SD-card folders. Save multiple roots, rescan, forget cached results, search by
+  filename/path, and filter by detected system. ROM scanning never opens ROM
+  contents, downloads metadata, extracts archives, or modifies files.
+- ROM classification uses filename extensions, not hashes or a game database.
+  Ambiguous disc images, disc playlists, and uninspected ZIP/7z archives are
+  explicitly labeled. Track files and playlists can count separately.
+- Partial scans show warnings. Limits are 50,000 document entries, 15,000 matched
+  files, 32 levels of recursion, and approximately 90 seconds of traversal (a
+  blocking document-provider query can exceed that time). Failed root rescans
+  preserve previous results. Selecting a narrower folder permits further scans.
 - Enumerates real installed **launchable apps**, highlighting apps that declare
   Android's game category. "Show all apps" covers games and launchers that do not.
 - Imports actual ZIPs through Android's file picker, caches and validates them.
@@ -95,10 +109,11 @@ Refreshing a feed preserves already-downloaded versions and metadata.
 
 ## Verification
 
-The test APK compiled and passed signature verification. All 26 archive-validator
-checks and seven Robolectric Android tests passed, including file deployment,
+The earlier test APK compiled and passed signature verification. The archive-validator
+suite contains 26 checks. Android simulation tests cover file deployment,
 overwrite refusal, preserving changed files, interrupted-write cleanup receipts,
-protected-folder rejection, state persistence, and native startup.
+protected-folder rejection, state persistence, native startup, read-only ROM
+scanning, rescan replacement, dashboard visibility and legacy-state migration.
 These tests use a simulated Android document provider, not physical hardware.
 
 Run the Android simulation tests with:

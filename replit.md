@@ -4,6 +4,9 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 
 ## Run & Operate
 
+- Native Android APK: `ANDROID_HOME="$PWD/generated-artifacts/android-tools/sdk" gradle -p artifacts/modport/android :app:assembleDebug`
+- Android simulation tests: same command with `:app:testDebugUnitTest`.
+- The native app runs standalone and does not use the API server or database.
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
@@ -22,7 +25,9 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/modport/android/` — native Android app and APK build.
+- `artifacts/modport/android/README.md` — native capabilities, safety limits, and testing instructions.
+- `artifacts/modport/src/` — earlier website prototype, not the requested Android app.
 
 ## Architecture decisions
 

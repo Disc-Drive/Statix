@@ -27,8 +27,11 @@ final class ModStore {
         } else {
             state = new JSONObject();
             state.put("mods", new JSONArray()).put("installs", new JSONArray()).put("sources", new JSONArray());
-            save();
         }
+        // Add new feature state without resetting an existing user's packages or receipts.
+        if (!state.has("romRoots")) state.put("romRoots", new JSONArray());
+        if (!state.has("dashboard")) state.put("dashboard", new JSONObject());
+        save();
     }
 
     synchronized void save() throws Exception {
@@ -46,6 +49,18 @@ final class ModStore {
     JSONArray mods() { return state.optJSONArray("mods"); }
     JSONArray installs() { return state.optJSONArray("installs"); }
     JSONArray sources() { return state.optJSONArray("sources"); }
+    JSONArray romRoots() { return state.optJSONArray("romRoots"); }
+    JSONObject dashboard() { return state.optJSONObject("dashboard"); }
+    boolean featureVisible(String key) { return dashboard().optBoolean(key, true); }
+
+    void putRomRoot(JSONObject root) throws Exception {
+        for (int i = 0; i < romRoots().length(); i++) {
+            if (romRoots().getJSONObject(i).getString("uri").equals(root.getString("uri"))) {
+                romRoots().put(i, root); save(); return;
+            }
+        }
+        romRoots().put(root); save();
+    }
 
     JSONObject mod(String id) {
         for (int i = 0; i < mods().length(); i++)
