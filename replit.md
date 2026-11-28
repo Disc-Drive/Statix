@@ -1,6 +1,6 @@
-# [Project name]
+# Modport
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A front-end marketplace and personal mod library for Android gaming handhelds, covering launcher themes and game mods.
 
 ## Run & Operate
 
@@ -30,7 +30,9 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- The user wants both launcher themes/layouts and game mods/patches for Android handhelds.
+- The first version is browser-based: catalog entries and compatibility information are illustrative demo content; saved selections are local to the browser.
+- Do not describe browser library changes as installation on a physical device. Native installation requires a separate device bridge.
 
 ## User preferences
 
