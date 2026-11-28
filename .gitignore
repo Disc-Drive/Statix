@@ -53,3 +53,9 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+/generated-artifacts/
+/artifacts/modport/android/.gradle/
+/artifacts/modport/android/app/build/
+/artifacts/modport/android/build/
+/artifacts/modport/android/local.properties
+/artifacts/modport/public/downloads/

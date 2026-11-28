@@ -26,14 +26,17 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- The Android deliverable uses a native Android project rather than wrapping the website, because the user needs a sideloadable APK with installed-app discovery and Android document-provider access.
+- Generic mod installation is additive only and never overwrites existing files. Without game-specific format support, replacing files could destroy saves or conflict with another mod.
 
 ## Product
 
 - The user wants both launcher themes/layouts and game mods/patches for Android handhelds.
 - The requested product is an installable Android APK, not a website. The existing web version is only a prototype with illustrative demo content.
 - Retroid Pocket Nova is the current sole target because it is the only device the user has handy to test with.
-- The Android app must include actual mod installation, not just marketplace browsing or library tracking. Confirm the initial launcher/game and mod format before implementing installation.
+- The Android app must include actual mod installation, not just marketplace browsing or library tracking.
+- Modport is a standalone frontend for browsing and installing mods for games installed on the device, not a plugin tied to one launcher. Do not keep asking the user to choose a launcher.
+- Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
 
 ## User preferences

@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Dy3EFss5jJfIlSD4jnvgz"
+uri = "file://generated-artifacts/modport/Modport-0.1.0-debug.apk"
+type = "unspecified"
+title = "Modport Android APK"
+description = "Debug-signed standalone Android test app. Supports installed-game discovery, local ZIP imports, HTTPS catalogs, and additive folder-based mod installation. Not yet tested on the physical Nova."
+logical_id = "2d1831eb-279e-496a-8146-c9a6d1516093"
+content_hash = "sha256:deba1b518ad8b194919884dce55f464eb56bd5b15f01bace9fea8336e3784041"
+size = 82618
+mtime_ms = 1795902675890
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/2d1831eb-279e-496a-8146-c9a6d1516093/99286282-90f6-4157-b9e1-b10a657e6bed"
+storage_version_token = "1795902687111004"
+content_type = "application/octet-stream"
