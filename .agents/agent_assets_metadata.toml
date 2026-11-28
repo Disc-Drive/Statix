@@ -42,3 +42,17 @@ mtime_ms = 1795904381998
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/d1466afc-1e98-4ebc-8b2d-946d8b09b5ec/da6ac8df-88ed-46f7-9f69-c8d5d2503232"
 storage_version_token = "1795904394013141"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "27T-oaHAQa4WSpdzu-4L9"
+uri = "file://generated-artifacts/modport/Modport-0.4.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.4.0 — Android APK"
+description = "Native APK redesign inspired by DroidPorts and Recompa: cover-art browsing, compact filters, game tiles, responsive Home, and controller focus. Install over 0.3.0."
+logical_id = "e76e9e95-e643-402d-9a0f-01ade2f77853"
+content_hash = "sha256:ed1b453f50a25325a8497a3dc21386d8a5e7a913ca1572827939e2578fd1853c"
+size = 150420
+mtime_ms = 1795905515378
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/e76e9e95-e643-402d-9a0f-01ade2f77853/bc53bee2-1513-4044-9dee-c8b5ddea89d8"
+storage_version_token = "1795905537568060"
+content_type = "application/octet-stream"

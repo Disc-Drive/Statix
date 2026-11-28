@@ -47,6 +47,8 @@ final class RecompCatalog {
                         .put("repo",repo).put("package",fork.optString("package",""))
                         .put("signer",fork.optString("signer_sha256","").toLowerCase(Locale.ROOT))
                         .put("version",release.optString("tag",""))
+                        .put("publishedAt",release.optString("published_at",""))
+                        .put("art",port.optJSONObject("art")==null?new JSONObject():port.getJSONObject("art"))
                         .put("url",url).put("sha256",sha).put("size",asset.optLong("size",-1))
                         .put("assetName",asset.getString("name"))
                         .put("requirements",port.optJSONObject("requirements")==null?new JSONObject():port.getJSONObject("requirements"))

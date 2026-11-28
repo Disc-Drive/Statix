@@ -20,9 +20,11 @@ import java.util.concurrent.*;
 
 /** Native Android frontend; no web server or WebView required. */
 public final class MainActivity extends Activity {
-    static final int NAVY = Color.rgb(29,33,55), PAPER = Color.rgb(244,240,232),
-            ORANGE = Color.rgb(255,100,38), MUTED = Color.rgb(103,105,118),
-            WHITE = Color.WHITE, LIME = Color.rgb(205,231,140);
+    static final int NAVY = Color.rgb(18,32,42), PAPER = Color.rgb(228,237,231),
+            ORANGE = Color.rgb(246,119,73), MUTED = Color.rgb(78,102,105),
+            WHITE = Color.rgb(245,247,239), LIME = Color.rgb(184,221,112);
+    static final int SURFACE = Color.rgb(241,246,238), INK = Color.rgb(23,43,51),
+            DEEP = Color.rgb(24,43,52), LINE = Color.rgb(199,216,207);
     private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11, PICK_ROM_FOLDER = 12;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ModStore store;
@@ -107,40 +109,44 @@ public final class MainActivity extends Activity {
         return null;
     }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    int dpSize(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     LinearLayout column() {
         LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); return v;
     }
-    private LinearLayout row() {
+    LinearLayout row() {
         LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.HORIZONTAL);
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1,-2)); return v;
     }
-    private GradientDrawable rounded(int color, int radius) {
+    GradientDrawable rounded(int color, int radius) {
         GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(radius)); return bg;
     }
     TextView text(String value, int size, int color) {
         TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
-        t.setPadding(0,dp(4),0,dp(5)); t.setLineSpacing(dp(2),1f); return t;
+        t.setPadding(0,dp(3),0,dp(4)); t.setLineSpacing(dp(2),1f);
+        t.setFocusable(false); return t;
     }
     TextView heading(String value, int size, int color) {
         TextView t = text(value,size,color); t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t;
     }
     Button button(String value, boolean primary, Runnable action) {
         Button b = new Button(this); b.setText(value); b.setAllCaps(false); b.setTextSize(14);
-        b.setTextColor(primary ? NAVY : NAVY);
-        b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(48));
-        b.setPadding(dp(16),dp(8),dp(16),dp(8)); b.setBackground(rounded(primary?ORANGE:Color.rgb(232,229,221),12));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2); lp.setMargins(0,dp(8),dp(8),dp(5)); b.setLayoutParams(lp);
+        b.setTextColor(primary ? NAVY : INK);
+        b.setTypeface(Typeface.DEFAULT,Typeface.BOLD); b.setMinHeight(dp(44));
+        b.setPadding(dp(16),dp(7),dp(16),dp(7)); b.setBackground(rounded(primary?ORANGE:Color.rgb(220,231,222),10));
+        b.setFocusable(true); b.setFocusableInTouchMode(false);
+        b.setOnFocusChangeListener((v,focused)->v.setBackground(rounded(focused?LIME:(primary?ORANGE:Color.rgb(220,231,222)),10)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2,-2); lp.setMargins(0,dp(6),dp(7),dp(5)); b.setLayoutParams(lp);
         b.setOnClickListener(v -> { if (!busy) action.run(); }); return b;
     }
     LinearLayout card(LinearLayout parent) {
-        LinearLayout c=column(); c.setPadding(dp(18),dp(14),dp(18),dp(16)); c.setBackground(rounded(WHITE,18));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,dp(7),0,dp(7)); c.setLayoutParams(lp);
+        LinearLayout c=column(); c.setPadding(dp(16),dp(13),dp(16),dp(14)); c.setBackground(rounded(SURFACE,14));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,dp(6),0,dp(6)); c.setLayoutParams(lp);
         parent.addView(c); return c;
     }
     void note(LinearLayout parent, String title, String body) {
-        LinearLayout c=card(parent); c.setBackground(rounded(Color.rgb(232,235,218),16));
+        LinearLayout c=card(parent); c.setBackground(rounded(Color.rgb(215,231,214),14));
         c.addView(heading(title,16,NAVY)); c.addView(text(body,14,NAVY));
     }
     private void render() {
@@ -151,23 +157,26 @@ public final class MainActivity extends Activity {
                     insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
-        LinearLayout header=row(); header.setPadding(dp(20),dp(8),dp(20),dp(8)); header.setBackgroundColor(NAVY);
-        LinearLayout brand=AppIcons.row(this,"modport",getPackageName(),25,ORANGE);
+        LinearLayout header=row(); header.setPadding(dp(18),dp(7),dp(16),dp(7)); header.setBackgroundColor(NAVY);
+        LinearLayout brand=AppIcons.row(this,"MODPORT",getPackageName(),22,WHITE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView badge=text("NOVA  /  ANDROID",11,PAPER); badge.setTypeface(Typeface.MONOSPACE); header.addView(badge);
+        TextView badge=text("POCKET LIBRARY  /  ANDROID",10,LIME); badge.setTypeface(Typeface.MONOSPACE); header.addView(badge);
         screen.addView(header);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
-        content=column(); content.setPadding(dp(22),dp(14),dp(22),dp(24));
+        content=column(); content.setPadding(dp(18),dp(14),dp(18),dp(24));
         scroll.addView(content); screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=row(); nav.setPadding(dp(8),dp(4),dp(8),dp(4)); nav.setBackgroundColor(NAVY);
-        for (String name : new String[]{"Home","Browse","Games","Library","Settings"}) {
-            Button b=button(name,false,()->{tab=name;render();});
-            boolean selected=tab.equals(name)||(tab.equals("ROMs")&&name.equals("Games"))||
-                    (tab.equals("Recomps")&&name.equals("Browse"));
+        for (String name : new String[]{"Home","Recomps","Games","ROMs","Browse","Library","Settings"}) {
+            Button b=button(name,false,()->navigate(name));
+            boolean selected=tab.equals(name);
             b.setBackground(rounded(selected?ORANGE:NAVY,12));
             b.setTextColor(selected?NAVY:PAPER);
-            b.setPadding(dp(4),0,dp(4),0); b.setTextSize(12); b.setSingleLine(true);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1); lp.setMargins(dp(3),0,dp(3),0); nav.addView(b,lp);
+            b.setOnFocusChangeListener((v,focused)->{
+                v.setBackground(rounded(focused?LIME:(selected?ORANGE:NAVY),12));
+                b.setTextColor(focused||selected?NAVY:PAPER);
+            });
+            b.setPadding(dp(1),0,dp(1),0); b.setTextSize(12); b.setSingleLine(true);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(46),1); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
         }
         screen.addView(nav);
         setContentView(screen); screen.requestApplyInsets();
@@ -180,12 +189,21 @@ public final class MainActivity extends Activity {
             case "Settings": renderSettings(); break;
             default: renderBrowse();
         }
+        maybeRefreshRecomps();
+    }
+    private void maybeRefreshRecomps() {
+        if(!"Recomps".equals(tab)||recompLoadAttempted||store==null)return;
+        recompLoadAttempted=true;
+        JSONArray entries=store.recomps();
+        boolean allLackArtwork=true;
+        for(int i=0;i<entries.length();i++) {
+            JSONObject entry=entries.optJSONObject(i);
+            if(entry!=null&&entry.optJSONObject("art")!=null){allLackArtwork=false;break;}
+        }
+        if(entries.length()==0||allLackArtwork)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
         tab=destination;render();
-        if(destination.equals("Recomps")&&store.recomps().length()==0&&!recompLoadAttempted) {
-            recompLoadAttempted=true;RecompScreen.refresh(this,store);
-        }
     }
     void setTab(String destination) {tab=destination;}
     boolean isWorking() {return busy;}
@@ -200,15 +218,17 @@ public final class MainActivity extends Activity {
         catch(ActivityNotFoundException e){message("Folder picker unavailable","Install or enable Android’s Files app.");}
     }
     private void renderBrowse() {
-        content.addView(button("Browse recomps & ports",true,()->navigate("Recomps")));
-        LinearLayout hero=card(content); hero.setBackground(rounded(NAVY,20));
-        hero.addView(heading("Mods & themes",30,PAPER));
-        hero.addView(text("Import a ZIP or browse your mod sources.",15,PAPER));
+        LinearLayout hero=card(content); hero.setBackground(rounded(DEEP,18));
+        hero.addView(text("YOUR LIBRARY · MODS",11,LIME));
+        hero.addView(heading("Mods & themes",28,WHITE));
+        hero.addView(text("Browse your sources, or bring a ZIP from device storage.",14,WHITE));
         hero.addView(button("Import a mod ZIP",true,this::pickZip));
-        content.addView(heading("Discover mods & themes",23,NAVY));
+        content.addView(button("Browse ports & recomps",false,()->navigate("Recomps")));
+        content.addView(heading("Browse mods & themes",23,INK));
         content.addView(button("Add catalog source",false,this::addSource));
-        EditText search=new EditText(this); search.setSingleLine(true); search.setTextColor(NAVY);
+        EditText search=new EditText(this); search.setSingleLine(true); search.setTextColor(INK);
         search.setHintTextColor(MUTED); search.setTextSize(16); search.setHint("Search titles, games, descriptions…"); search.setText(query);
+        search.setPadding(dp(12),dp(8),dp(12),dp(8));search.setBackground(rounded(SURFACE,10));
         content.addView(search);
         LinearLayout chips=row();
         for (String kind:new String[]{"all","mod","theme"}) {
@@ -227,7 +247,7 @@ public final class MainActivity extends Activity {
                 packageFilter=position==0?"":games.get(position-1).pkg; fillCatalog();
             }
         });
-        content.addView(app);
+        app.setBackground(rounded(SURFACE,10));content.addView(app);
         catalogList=column(); content.addView(catalogList); fillCatalog();
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
@@ -269,23 +289,35 @@ public final class MainActivity extends Activity {
         }
     }
     private void renderGames() {
-        content.addView(heading("Installed apps",29,NAVY));
+        content.addView(heading("Games on this device",29,INK));
         content.addView(button("Scan & browse ROMs",true,()->navigate("ROMs")));
         LinearLayout controls=row();
         controls.addView(button(showAllApps?"Show games only":"Show all apps",false,()->{showAllApps=!showAllApps;render();}));
         controls.addView(button("Refresh",false,()->{loadGames();render();})); content.addView(controls);
         int count=0;
+        int widthDp=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);
+        int columns=widthDp>=850?3:widthDp>=600?2:1;
+        LinearLayout shelfRow=null;
         for(Game g:games) {
             if(!showAllApps&&!g.game) continue;
-            count++; LinearLayout c=card(content);
-            c.addView(AppIcons.row(this,g.title,g.pkg,20,NAVY));
-            c.addView(text(g.pkg+"\nVersion "+g.version,12,MUTED));
-            c.addView(button("Browse matching mods",true,()->{packageFilter=g.pkg;tab="Browse";render();}));
-            c.addView(button("Open app",false,()->{
+            if(count%columns==0){shelfRow=row();shelfRow.setGravity(Gravity.TOP);content.addView(shelfRow);}
+            count++;
+            LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(rounded(SURFACE,14));
+            LinearLayout.LayoutParams tile=new LinearLayout.LayoutParams(0,-2,1);tile.setMargins(dp(3),dp(5),dp(3),dp(5));shelfRow.addView(c,tile);
+            c.addView(text(g.game?"INSTALLED GAME":"INSTALLED APP",10,MUTED));
+            c.addView(AppIcons.row(this,g.title,g.pkg,20,INK));
+            c.addView(text("Version "+g.version,12,MUTED));
+            LinearLayout actions=row();c.addView(actions);
+            actions.addView(button("Mods",true,()->{packageFilter=g.pkg;tab="Browse";render();}));
+            actions.addView(button("Open",false,()->{
                 Intent launch=getPackageManager().getLaunchIntentForPackage(g.pkg);
                 if(launch!=null) try{startActivity(launch);}catch(Exception e){message("Could not open app",e.getMessage());}
                 else message("App unavailable","Refresh the app list; this app may have been removed.");
             }));
+        }
+        if(shelfRow!=null&&count%columns>0)for(int i=count%columns;i<columns;i++) {
+            LinearLayout.LayoutParams spacer=new LinearLayout.LayoutParams(0,1,1);spacer.setMargins(dp(3),0,dp(3),0);
+            shelfRow.addView(new Space(this),spacer);
         }
         if(count==0) note(content,"No games found","Try Show all apps.");
     }
@@ -320,7 +352,7 @@ public final class MainActivity extends Activity {
                         store.save();return "Source forgotten. Cached entries are preserved.";
                     }))));
         }
-        content.addView(text("Modport 0.3.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.4.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
@@ -328,11 +360,11 @@ public final class MainActivity extends Activity {
         ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,items) {
             @Override public View getView(int position,View convertView,ViewGroup parent) {
                 View view=super.getView(position,convertView,parent);
-                if(view instanceof TextView) ((TextView)view).setTextColor(NAVY);
+                if(view instanceof TextView) ((TextView)view).setTextColor(INK);
                 return view;
             }
         };
-        s.setAdapter(adapter); s.setMinimumHeight(dp(48)); return s;
+        s.setAdapter(adapter); s.setMinimumHeight(dp(48)); s.setBackground(rounded(SURFACE,10)); return s;
     }
     private LinearLayout dialogBody() {
         LinearLayout body=column(); body.setPadding(dp(22),dp(8),dp(22),dp(12)); return body;

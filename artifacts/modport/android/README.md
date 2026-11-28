@@ -24,6 +24,14 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- Native handheld-focused visual browsing inspired by DroidPorts and Recompa:
+  responsive artwork tiles, compact catalog controls, release artwork, dashboard
+  sections in landscape rows, and visible D-pad focus. The website prototype is
+  unchanged.
+- Catalog artwork is loaded asynchronously from the catalog's image references,
+  not bundled in the APK. Optional images use a 64 MiB disk / 16 MiB memory cache,
+  bounded HTTPS transfers, and package-icon fallbacks when unavailable. Existing
+  catalog caches refresh once on opening Recomps to add artwork metadata.
 - Installed-app icons accompany app names in game cards, app filters, target
   selectors, mod details, and recomp/download listings. Uninstalled releases use
   Android's default app icon; Modport does not invent package artwork.

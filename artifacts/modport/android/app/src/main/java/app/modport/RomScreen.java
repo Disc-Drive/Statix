@@ -17,7 +17,7 @@ final class RomScreen {
     RomScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("ROM collection",28,MainActivity.NAVY));
+        parent.addView(ui.heading("ROM collection",28,MainActivity.INK));
         parent.addView(ui.button("Choose ROM folder",true,ui::pickRomFolder));
         if(store.romRoots().length()>0)parent.addView(ui.button("Rescan saved folders",false,()->ui.work("Scanning ROM folders",()->{
             int scanned=0;ArrayList<String> errors=new ArrayList<>();
@@ -48,8 +48,10 @@ final class RomScreen {
                         store.save();return "";
                     })).show()));
         }
-        EditText search=new EditText(ui);search.setSingleLine(true);search.setTextColor(MainActivity.NAVY);
-        search.setHintTextColor(MainActivity.MUTED);search.setHint("Search ROM names or paths…");parent.addView(search);
+        EditText search=new EditText(ui);search.setSingleLine(true);search.setTextColor(MainActivity.INK);
+        search.setHintTextColor(MainActivity.MUTED);search.setHint("Search ROM names or paths…");
+        search.setPadding(ui.dpSize(12),ui.dpSize(8),ui.dpSize(12),ui.dpSize(8));
+        search.setBackground(ui.rounded(MainActivity.SURFACE,10));parent.addView(search);
         TreeSet<String> systems=new TreeSet<>();
         for(JSONObject rom:allRoms())systems.add(rom.optString("system"));
         ArrayList<String> labels=new ArrayList<>();labels.add("All systems");labels.addAll(systems);
@@ -80,7 +82,8 @@ final class RomScreen {
             if(!system.equals("All systems")&&!system.equals(rom.optString("system")))continue;
             if(!(rom.optString("name")+" "+rom.optString("path")).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))continue;
             count++;if(shown>=limit)continue;shown++;
-            LinearLayout c=ui.card(results);c.addView(ui.heading(rom.optString("name"),17,MainActivity.NAVY));
+            LinearLayout c=ui.card(results);c.addView(ui.text(rom.optString("system").toUpperCase(Locale.ROOT),10,MainActivity.MUTED));
+            c.addView(ui.heading(rom.optString("name"),17,MainActivity.INK));
             long size=rom.optLong("size",-1);
             c.addView(ui.text(rom.optString("system")+"\n"+rom.optString("path")+
                     (size>=0?"\n"+String.format(Locale.ROOT,"%.1f MiB",size/(1024.0*1024.0)):"\nSize unavailable"),12,MainActivity.MUTED));

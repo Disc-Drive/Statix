@@ -49,6 +49,7 @@ A front-end marketplace and personal mod library for Android gaming handhelds, c
 
 - Show app icons beside app names.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
+- Visual redesigns must target the native APK, not the website or canvas mockups. The user wants an experience like DroidPorts and Recompa.
 
 ## Gotchas
 

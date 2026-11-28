@@ -31,16 +31,27 @@ final class RecompScreen {
         });
     }
     void render(LinearLayout parent) {
-        parent.addView(ui.heading("Recomps & ports",28,MainActivity.NAVY));
-        parent.addView(ui.text("Catalog: Recompa · APKs from the authors’ GitHub releases",13,MainActivity.MUTED));
-        if(store.state.optLong("recompFetchedAt")>0)parent.addView(ui.text("Updated "+
+        int screenDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
+        LinearLayout toolbar=ui.row();
+        LinearLayout title=ui.column();
+        title.addView(ui.heading("Recomps & ports",screenDp>=520?24:26,MainActivity.INK));
+        String updated=store.state.optLong("recompFetchedAt")>0?" · Updated "+
                 java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT)
-                        .format(new Date(store.state.optLong("recompFetchedAt"))),12,MainActivity.MUTED));
-        parent.addView(ui.button(store.recomps().length()==0?"Load catalog":"Refresh catalog",true,()->refresh(ui,store)));
-        parent.addView(ui.button("Mods & themes",false,()->ui.navigate("Browse")));
-        downloadList=ui.column();parent.addView(downloadList);fillDownloads();
-        EditText search=new EditText(ui);search.setSingleLine(true);search.setHint("Search recomps, games, authors…");
-        search.setTextColor(MainActivity.NAVY);search.setHintTextColor(MainActivity.MUTED);parent.addView(search);
+                        .format(new Date(store.state.optLong("recompFetchedAt"))):"";
+        title.addView(ui.text("Recompa · native builds"+updated,10,MainActivity.MUTED));
+        Button refreshButton=ui.button(store.recomps().length()==0?"Load catalog":"Refresh catalog",true,()->refresh(ui,store));
+        Button modsButton=ui.button("Mods",false,()->ui.navigate("Browse"));
+        if(screenDp>=520) {
+            toolbar.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            toolbar.addView(refreshButton);toolbar.addView(modsButton);parent.addView(toolbar);
+        } else {
+            parent.addView(title);
+            LinearLayout actions=ui.row();actions.addView(refreshButton);actions.addView(modsButton);parent.addView(actions);
+        }
+        EditText search=new EditText(ui);search.setSingleLine(true);search.setHint("Find a game, platform or project…");
+        search.setTextColor(MainActivity.INK);search.setHintTextColor(MainActivity.MUTED);
+        search.setTextSize(14);search.setPadding(ui.dpSize(10),ui.dpSize(4),ui.dpSize(10),ui.dpSize(4));
+        search.setBackground(ui.rounded(MainActivity.SURFACE,9));
         TreeSet<String> platforms=new TreeSet<>(),types=new TreeSet<>();
         for(int i=0;i<store.recomps().length();i++){
             JSONObject entry=store.recomps().optJSONObject(i);
@@ -48,7 +59,20 @@ final class RecompScreen {
         }
         ArrayList<String> platformLabels=new ArrayList<>();platformLabels.add("All platforms");platformLabels.addAll(platforms);
         ArrayList<String> typeLabels=new ArrayList<>();typeLabels.add("All types");typeLabels.addAll(types);
-        Spinner pf=ui.spinner(platformLabels),tf=ui.spinner(typeLabels);parent.addView(pf);parent.addView(tf);
+        Spinner pf=ui.spinner(platformLabels),tf=ui.spinner(typeLabels);
+        LinearLayout filters=ui.row();
+        if(screenDp>=520) {
+            filters.addView(search,new LinearLayout.LayoutParams(0,-2,2));
+            filters.addView(pf,new LinearLayout.LayoutParams(0,-2,1));
+            filters.addView(tf,new LinearLayout.LayoutParams(0,-2,1));
+            parent.addView(filters);
+        } else {
+            parent.addView(search);
+            filters.addView(pf,new LinearLayout.LayoutParams(0,-2,1));
+            filters.addView(tf,new LinearLayout.LayoutParams(0,-2,1));
+            parent.addView(filters);
+        }
+        downloadList=ui.column();parent.addView(downloadList);fillDownloads();
         results=ui.column();parent.addView(results);
         pf.setOnItemSelectedListener(listener(index->{platform=platformLabels.get(index);limit=40;fill();}));
         tf.setOnItemSelectedListener(listener(index->{type=typeLabels.get(index);limit=40;fill();}));
@@ -74,31 +98,63 @@ final class RecompScreen {
     }
     private void fill() {
         results.removeAllViews();int total=0,shown=0;
+        ArrayList<JSONObject> matches=new ArrayList<>();
         for(int i=0;i<store.recomps().length();i++) {
             JSONObject entry=store.recomps().optJSONObject(i);
             if(!platform.equals("All platforms")&&!platform.equals(entry.optString("platform")))continue;
             if(!type.equals("All types")&&!type.equals(entry.optString("type")))continue;
-            String hay=(entry.optString("name")+" "+entry.optString("repo")+" "+entry.optString("description")).toLowerCase(Locale.ROOT);
+            String hay=(entry.optString("name")+" "+entry.optString("repo")+" "+entry.optString("description")+" "+
+                    entry.optString("platform")+" "+entry.optString("type")).toLowerCase(Locale.ROOT);
             if(!hay.contains(query.toLowerCase(Locale.ROOT)))continue;
-            total++;if(shown>=limit)continue;shown++;
-            LinearLayout c=ui.card(results);
-            c.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),20,MainActivity.NAVY));
-            c.addView(ui.text(entry.optString("platform")+" · "+entry.optString("type")+" · "+entry.optString("version"),13,MainActivity.MUTED));
-            c.addView(ui.text(entry.optString("repo"),12,MainActivity.MUTED));
-            String incompatible=RecompCatalog.incompatibility(entry,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
-            if(!incompatible.isEmpty())c.addView(ui.text(incompatible,13,MainActivity.NAVY));
-            c.addView(ui.button("Details & download",false,()->details(entry)));
+            total++;if(shown<limit){matches.add(entry);shown++;}
         }
         if(total==0)ui.note(results,store.recomps().length()==0?"No catalog loaded":"No matches",
                 store.recomps().length()==0?"Load the Recompa catalog to browse Android releases.":"Try another search or filter.");
         else {
+            int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
+            int columns=widthDp<520?2:widthDp<850?3:widthDp<1200?5:6;
+            LinearLayout row=null;
+            for(int i=0;i<matches.size();i++) {
+                if(i%columns==0){row=ui.row();row.setGravity(Gravity.TOP);results.addView(row);}
+                JSONObject entry=matches.get(i);
+                LinearLayout c=ui.column();c.setPadding(ui.dpSize(6),ui.dpSize(6),ui.dpSize(6),ui.dpSize(6));
+                c.setBackground(ui.rounded(MainActivity.SURFACE,12));
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);
+                cp.setMargins(ui.dpSize(3),ui.dpSize(4),ui.dpSize(3),ui.dpSize(4));row.addView(c,cp);
+                ImageView cover=new ImageView(ui);cover.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                cover.setBackground(ui.rounded(MainActivity.LINE,8));cover.setClipToOutline(true);
+                int tileWidth=(ui.getResources().getDisplayMetrics().widthPixels-ui.dpSize(36)-columns*ui.dpSize(6))/columns;
+                int coverHeight=Math.max(ui.dpSize(145),Math.min(ui.dpSize(225),
+                        Math.round(tileWidth*(widthDp>=850?1.05f:1.2f))));
+                c.addView(cover,new LinearLayout.LayoutParams(-1,coverHeight));
+                Artwork.bind(cover,entry,"cover");
+                c.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),14,MainActivity.INK));
+                c.addView(ui.text(entry.optString("platform")+"  ·  "+entry.optString("type"),11,MainActivity.MUTED));
+                String incompatible=RecompCatalog.incompatibility(entry,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
+                if(!incompatible.isEmpty())c.addView(ui.text(incompatible,11,MainActivity.INK));
+                c.setFocusable(true);c.setClickable(true);
+                c.setOnClickListener(v->details(entry));
+                c.setOnFocusChangeListener((v,focused)->v.setBackground(ui.rounded(focused?MainActivity.LIME:MainActivity.SURFACE,12)));
+                c.setContentDescription(entry.optString("name")+", "+entry.optString("platform")+", details and download");
+            }
+            int remaining=matches.size()%columns;
+            if(row!=null&&remaining>0)for(int i=remaining;i<columns;i++) {
+                LinearLayout.LayoutParams spacer=new LinearLayout.LayoutParams(0,1,1);
+                spacer.setMargins(ui.dpSize(3),0,ui.dpSize(3),0);row.addView(new Space(ui),spacer);
+            }
             results.addView(ui.text(shown+" of "+total+" releases",13,MainActivity.MUTED));
             if(total>shown)results.addView(ui.button("Show more",false,()->{limit+=40;fill();}));
         }
     }
     private void details(JSONObject entry) {
-        LinearLayout body=ui.column();body.setPadding(30,12,30,16);
+        LinearLayout body=ui.column();body.setPadding(ui.dpSize(22),ui.dpSize(12),ui.dpSize(22),ui.dpSize(16));
+        ImageView hero=new ImageView(ui);hero.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        hero.setBackground(ui.rounded(MainActivity.LINE,12));hero.setClipToOutline(true);
+        int viewport=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
+        body.addView(hero,new LinearLayout.LayoutParams(-1,ui.dpSize(viewport>=600?132:190)));
+        Artwork.bind(hero,entry,"hero");
         body.addView(AppIcons.row(ui,entry.optString("name"),entry.optString("package"),20,MainActivity.WHITE));
+        LinearLayout actions=ui.row();body.addView(actions);
         body.addView(ui.text(entry.optString("description"),14,MainActivity.WHITE));
         body.addView(ui.text(entry.optString("version")+" · "+entry.optString("platform")+"\n"+entry.optString("repo")+
                 "\n"+entry.optString("assetName")+" · "+size(entry.optLong("size",-1)),13,MainActivity.LIME));
@@ -115,13 +171,13 @@ final class RecompScreen {
         if(!incompatible.isEmpty())body.addView(ui.text(incompatible,14,MainActivity.LIME));
         ScrollView scroll=new ScrollView(ui);scroll.addView(body);
         AlertDialog dialog=new AlertDialog.Builder(ui).setTitle("Release details").setView(scroll).setNegativeButton("Close",null).create();
-        body.addView(ui.button("Project page",false,()->openProject(entry.optString("repo"))));
         if(incompatible.isEmpty()&&downloads.existing(entry)==null)
-            body.addView(ui.button("Download APK · "+size(entry.optLong("size",-1)),true,()->{
+            actions.addView(ui.button("Download APK · "+size(entry.optLong("size",-1)),true,()->{
                 dialog.dismiss();
                 ui.work("Starting download",()->{downloads.enqueue(entry);ui.setTab("Recomps");return "Download started";});
             }));
         else if(downloads.existing(entry)!=null)body.addView(ui.text("This release is in Downloads.",13,MainActivity.LIME));
+        body.addView(ui.button("Project page",false,()->openProject(entry.optString("repo"))));
         dialog.show();
     }
     private void openProject(String repo) {

@@ -35,6 +35,7 @@ public class RecompFeaturesTest {
         JSONObject fork=new JSONObject().put("repo","author/game").put("package","com.author.game").put("release",release);
         JSONObject port=new JSONObject().put("id","game").put("game","Test Game").put("type","recomp")
                 .put("original_platform","n64").put("description","Requires your ROM.")
+                .put("art",new JSONObject().put("cover","https://cdn2.steamgriddb.com/grid/example.png"))
                 .put("requirements",new JSONObject().put("min_sdk",26))
                 .put("forks",new JSONArray().put(fork));
         return new JSONObject().put("schema_version",1)
@@ -51,6 +52,7 @@ public class RecompFeaturesTest {
         assertEquals(SHA,entry.getString("sha256"));
         assertEquals("com.author.game",entry.getString("package"));
         assertEquals("v1",entry.getString("version"));
+        assertEquals("https://cdn2.steamgriddb.com/grid/example.png",entry.getJSONObject("art").getString("cover"));
     }
     @Test public void rejectsUnknownSchemaAndNonAuthorDownloads() throws Exception {
         assertFalse(RecompCatalog.validRelease("author/game","http://github.com/author/game/releases/download/v1/game.apk"));
@@ -113,6 +115,15 @@ public class RecompFeaturesTest {
         assertNotNull(((ImageView)identity.getChildAt(0)).getDrawable());
         assertEquals("Installed app",((TextView)identity.getChildAt(1)).getText().toString());
     }
+    @Test public void artworkUsesCatalogImagesAndRejectsUntrustedOrInsecureUrls() throws Exception {
+        JSONObject entry=entry();
+        assertEquals("https://cdn2.steamgriddb.com/grid/example.png",Artwork.source(entry,"cover"));
+        assertEquals(Artwork.source(entry,"cover"),Artwork.source(entry,"hero"));
+        assertFalse(Artwork.validUrl("http://cdn2.steamgriddb.com/grid/example.png"));
+        assertFalse(Artwork.validUrl("https://cdn2.steamgriddb.com.evil.test/image.png"));
+        assertFalse(Artwork.validUrl("https://localhost/image.png"));
+        assertFalse(Artwork.validUrl("https://cdn2.steamgriddb.com:8443/image.png"));
+    }
     @Test public void romScreenHasNoRoutineSafetyCopy() {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("ROMs");
@@ -123,13 +134,20 @@ public class RecompFeaturesTest {
         activity.finish();
     }
     @Test public void recompsScreenRendersCachedListingsAndDownloadActions() throws Exception {
-        store.state.put("recomps",RecompCatalog.parse(catalog().toString()));store.save();
+        JSONArray entries=RecompCatalog.parse(catalog().toString());
+        entries.getJSONObject(0).put("art",new JSONObject());
+        store.state.put("recomps",entries);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("Recomps");
         String text=allText(activity.findViewById(android.R.id.content));
         assertTrue(text.contains("Test Game"));
-        assertTrue(text.contains("Details & download"));
+        assertTrue(text.contains("Recomps & ports"));
         assertTrue(text.contains("Recompa"));
+        View details=findDetails(activity.findViewById(android.R.id.content));
+        assertNotNull(details);details.performClick();
+        AlertDialog release=ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(allText(release.getWindow().getDecorView()).contains("Download APK"));
+        release.dismiss();
         activity.navigate("Home");activity.finish();
     }
     @Test public void parsesCurrentPublicCatalogSnapshot() throws Exception {
@@ -145,5 +163,12 @@ public class RecompFeaturesTest {
         if(view instanceof TextView)text.append(((TextView)view).getText()).append('\n');
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)text.append(allText(((ViewGroup)view).getChildAt(i)));
         return text.toString();
+    }
+    private View findDetails(View view) {
+        if(view.isClickable()&&view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View found=findDetails(((ViewGroup)view).getChildAt(i));if(found!=null)return found;
+        }
+        return null;
     }
 }
