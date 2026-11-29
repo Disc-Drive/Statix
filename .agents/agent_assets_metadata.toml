@@ -196,3 +196,31 @@ mtime_ms = 1795956261781
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/7b4e90bd-b7a9-4d5f-9851-cf2a22af6910/5e904391-c5bb-42eb-9b9f-e4e71b72f792"
 storage_version_token = "1795956281989241"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "PuE2Z6CRhTtImaBfo8TA3"
+uri = "file://generated-artifacts/modport/Statix-0.8.5-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.5 — Android APK"
+description = "Same-signature update. Original-console covers, complete fitted artwork with rounded corners, and a saved setting to reveal missing or broken artwork."
+logical_id = "ae55e21c-314a-4b1c-a2b2-b2b905c93567"
+content_hash = "sha256:86da66a97a5013bb52a2ad3f19fe4366f94136bf93ba081edc291be087d813a8"
+size = 132704
+mtime_ms = 1795958487457
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/ae55e21c-314a-4b1c-a2b2-b2b905c93567/7d035cbe-b16d-4a70-9255-2cc5bab4873d"
+storage_version_token = "1795958555449481"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "XKwJVubKiTdu7rkoMpO_7"
+uri = "file://generated-artifacts/modport/native-previews/ocarina-n64-details.png"
+type = "image"
+title = "Native Android preview — original N64 Ocarina artwork"
+description = "The complete original N64 cover, with rounded corners and a fixed position beside the independently scrollable details."
+logical_id = "1fc1b803-20ca-4f78-a7eb-8187701b2f63"
+content_hash = "sha256:4179757a2aad986c6e87442205dd24d0e5dfc76607b29b7e19c50cf5ec7dd932"
+size = 245635
+mtime_ms = 1795958362785
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/1fc1b803-20ca-4f78-a7eb-8187701b2f63/f260f424-3179-4ec0-b796-35774e8008dd"
+storage_version_token = "1795958556016393"
+content_type = "image/png"

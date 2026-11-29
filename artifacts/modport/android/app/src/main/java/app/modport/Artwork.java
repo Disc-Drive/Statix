@@ -24,16 +24,36 @@ final class Artwork {
     private static final Map<ImageView,String> BINDINGS=new WeakHashMap<>();
     private static final Map<ImageView,String> KINDS=new WeakHashMap<>();
     private static final Map<String,List<WeakReference<ImageView>>> PENDING=new HashMap<>();
+    private static final Set<Runnable> OBSERVERS=new HashSet<>();
     private static final Set<String> HOSTS=new HashSet<>(Arrays.asList(
             "cdn2.steamgriddb.com","cdn.steamgriddb.com","images.igdb.com",
             "files.recompa.app","github.com","raw.githubusercontent.com","pokesurvivor.io",
             "www.video-games-museum.com","upload.wikimedia.org"));
 
     static String source(JSONObject entry,String kind) {
-        JSONObject art=entry.optJSONObject("art");
-        if(art==null||art.length()==0)return "";
         String url=EnglishCatalog.artwork(entry,kind);
         return validUrl(url)?url:"";
+    }
+    static boolean available(Context context,JSONObject entry){
+        String url=source(entry,"cover");
+        return !url.isEmpty()&&!context.getSharedPreferences("artwork_health",0)
+                .getStringSet("failed",Collections.emptySet()).contains(url);
+    }
+    static void observe(android.view.View owner,Runnable callback){
+        owner.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(android.view.View v){OBSERVERS.add(callback);}
+            public void onViewDetachedFromWindow(android.view.View v){OBSERVERS.remove(callback);}
+        });
+        if(owner.isAttachedToWindow())OBSERVERS.add(callback);
+    }
+    static void outcome(Context context,String url,boolean success){
+        if(url.isEmpty())return;
+        android.content.SharedPreferences prefs=context.getSharedPreferences("artwork_health",0);
+        Set<String> failed=new HashSet<>(prefs.getStringSet("failed",Collections.emptySet()));
+        boolean changed=success?failed.remove(url):failed.add(url);
+        if(!changed)return;
+        prefs.edit().putStringSet("failed",failed).apply();
+        for(Runnable callback:new ArrayList<>(OBSERVERS))callback.run();
     }
     private static final class MissingCover extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -85,7 +105,7 @@ final class Artwork {
         BINDINGS.put(image,url);
         if(url.isEmpty())return;
         Bitmap bitmap=MEMORY.get(url);
-        if(bitmap!=null){showBitmap(image,bitmap,kind);return;}
+        if(bitmap!=null){outcome(image.getContext(),url,true);showBitmap(image,bitmap,kind);return;}
         WeakReference<ImageView> ref=new WeakReference<>(image);
         List<WeakReference<ImageView>> pending=PENDING.get(url);
         if(pending!=null){pending.add(ref);return;}
@@ -107,10 +127,12 @@ final class Artwork {
                 }
                 BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
                 BitmapFactory.decodeFile(file.getPath(),options);
-                if(options.outWidth<=0||options.outHeight<=0||options.outWidth>8192||options.outHeight>8192)
+                if(options.outWidth<=0||options.outHeight<=0||options.outWidth>8192||options.outHeight>8192){
+                    file.delete();
                     throw new IOException("Unsupported artwork dimensions");
+                }
                 options.inSampleSize=1;
-                int maximumDimension="hero".equals(kind)?1024:640;
+                int maximumDimension=1024;
                 while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>maximumDimension)options.inSampleSize*=2;
                 options.inJustDecodeBounds=false;
                 decoded=BitmapFactory.decodeFile(file.getPath(),options);
@@ -119,6 +141,7 @@ final class Artwork {
             }catch(Exception e){Log.w("ModportArtwork","Artwork unavailable: "+e.getMessage());}
             Bitmap result=decoded;
             MAIN.post(()->{
+                outcome(app,url,result!=null);
                 List<WeakReference<ImageView>> listeners=PENDING.remove(url);if(listeners==null)return;
                 for(WeakReference<ImageView> listener:listeners) {
                     ImageView view=listener.get();
@@ -134,10 +157,9 @@ final class Artwork {
         if(bitmap==null){
             image.setContentDescription("cover".equals(kind)?"Portrait cover unavailable":"Artwork unavailable");return;
         }
-        // English GB/N64/CD boxes can be square or wide. Keep the portrait frame,
-        // but fit the whole verified cover instead of hiding it or cropping its title.
-        if("cover".equals(kind))image.setScaleType(portrait(bitmap)
-                ?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
+        // Never crop a cover, regardless of its source shape or its viewport height.
+        if("cover".equals(kind)&&image.getScaleType()!=ImageView.ScaleType.FIT_START)
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setImageBitmap(bitmap);
     }
     private static void fetchImage(String raw,File destination) throws Exception {

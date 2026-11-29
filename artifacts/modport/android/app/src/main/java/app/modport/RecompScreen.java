@@ -30,6 +30,14 @@ final class RecompScreen {
     private int limit=48;
     private Set<String> favorites=new HashSet<>(),installedPackages=new HashSet<>();
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final Runnable artworkChanged=this::refreshArtworkVisibility;
+    private void refreshArtworkVisibility(){
+        if(resultsHost==null||!resultsHost.isAttachedToWindow()||store.showUnavailableArtwork())return;
+        View old=resultsHost.findViewWithTag("recompGridScroll");int y=old==null?0:old.getScrollY();
+        fill(false);drawStatusChips(screenWidthDp()>=760);
+        View replacement=resultsHost.findViewWithTag("recompGridScroll");
+        if(replacement!=null)replacement.post(()->replacement.scrollTo(0,y));
+    }
     private final Runnable poll=new Runnable(){public void run(){if(!ui.isWorking())fillDownloads();handler.postDelayed(this,2000);}};
 
     RecompScreen(MainActivity ui,ModStore store) {
@@ -132,6 +140,9 @@ final class RecompScreen {
         });
 
         resultsHost=new FrameLayout(ui);resultsHost.setTag("recompViewport");resultsHost.setBackgroundColor(MainActivity.PAPER);
+        Artwork.observe(resultsHost,()->{
+            handler.removeCallbacks(artworkChanged);handler.postDelayed(artworkChanged,200);
+        });
         backdrop=new ImageView(ui);backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         backdrop.setAlpha(.22f);resultsHost.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(ui);shade.setTag("libraryTint");
@@ -213,17 +224,25 @@ final class RecompScreen {
         RecompLibrary.Options options=new RecompLibrary.Options();
         options.query=query;options.platform=platform;options.type=type;
         options.compatibility=compatibility;options.sort=sort;options.status=status;
-        return RecompLibrary.select(store.recomps(),options,favorites,installedPackages,
-                System.currentTimeMillis(),Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
+        return visibleArtwork(RecompLibrary.select(store.recomps(),options,favorites,installedPackages,
+                System.currentTimeMillis(),Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS));
+    }
+    private List<RecompLibrary.Game> visibleArtwork(List<RecompLibrary.Game> games){
+        if(!store.showUnavailableArtwork())games.removeIf(game->!Artwork.available(ui,game.entry));
+        return games;
     }
     private void fill() {
-        if(results==null)return;chrome.show();results.removeAllViews();
+        fill(true);
+    }
+    private void fill(boolean revealControls) {
+        if(results==null)return;if(revealControls)chrome.show();results.removeAllViews();
         List<RecompLibrary.Game> games=selectGames();
         if(games.isEmpty()) {
             if(backdrop!=null)backdrop.setImageDrawable(null);
-            ui.note(results,store.recomps().length()==0?"No ports in the library":"No matching games",
+            boolean hidden=!store.showUnavailableArtwork()&&store.recomps().length()>0;
+            ui.note(results,store.recomps().length()==0?"No ports in the library":hidden?"No matching recomps with artwork":"No matching games",
                     store.recomps().length()==0?"Refresh the catalog to browse available Android builds.":
-                            "Try another status, platform or search. Your saved preferences remain available.");
+                            hidden?"Change your filters or reveal missing artwork in Settings.":"Try another status, platform or search.");
             return;
         }
         RecompLibrary.Game selected=findSelected(games);if(selected==null)selected=games.get(0);
@@ -272,8 +291,7 @@ final class RecompScreen {
             LinearLayout tile=ui.column();tile.setPadding(ui.dpSize(3),ui.dpSize(4),ui.dpSize(3),ui.dpSize(4));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
             lp.setMargins(0,ui.dpSize(3),ui.dpSize(8),ui.dpSize(6));row.addView(tile,lp);
-            ImageView cover=new ImageView(ui);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            cover.setBackground(ui.rounded(MainActivity.LINE,10));cover.setClipToOutline(true);
+            ImageView cover=new CoverView(ui);
             tile.addView(cover,new LinearLayout.LayoutParams(-1,ui.dpSize(coverHeight)));
             Artwork.bind(cover,game.entry,"cover");
             LinearLayout identity=AppIcons.row(ui,game.name,game.entry.optString("package"),14,MainActivity.INK);
@@ -397,14 +415,15 @@ final class RecompScreen {
     private int countFor(String wanted) {
         RecompLibrary.Options options=new RecompLibrary.Options();options.query=query;options.platform=platform;
         options.type=type;options.compatibility=compatibility;options.sort=sort;options.status=wanted;
-        return RecompLibrary.select(store.recomps(),options,favorites,installedPackages,System.currentTimeMillis(),
-                Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS).size();
+        return visibleArtwork(RecompLibrary.select(store.recomps(),options,favorites,installedPackages,System.currentTimeMillis(),
+                Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS)).size();
     }
     private TreeMap<String,Integer> platformCounts() {
         TreeMap<String,Integer> counts=new TreeMap<>();HashMap<String,Set<String>> seen=new HashMap<>();
         JSONArray entries=store.recomps();
         for(int i=0;i<entries.length();i++) {
             JSONObject e=entries.optJSONObject(i);if(e==null)continue;String p=e.optString("platform","");
+            if(!store.showUnavailableArtwork()&&!Artwork.available(ui,e))continue;
             if(p.isEmpty())continue;Set<String> ids=seen.get(p);
             if(ids==null){ids=new HashSet<>();seen.put(p,ids);}
             if(ids.add(RecompLibrary.key(e)))counts.put(p,ids.size());

@@ -53,6 +53,8 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - ENGLISH ONLY, including recomp names, artwork, catalog labels, dates, and cached data. Unknown artwork must not be assumed to be English.
 - Remove the entire "Device check: Meets requirements. Android and CPU architecture only; not a performance rating." message. Do not replace it with another disclaimer or explanation.
 - Use portrait cover art. Recomp details keep the cover fixed on the left while the description and other details scroll independently on the right.
+- Fit complete covers without zooming or cropping in portrait library frames and on details. Round the actual image corners, not just an oversized container. Match the original game's edition and console; a matching title alone does not justify remake artwork.
+- Hide recomps with missing or broken artwork by default. A Settings switch reveals them; this filters listings only and never deletes catalog records, installed games, or download receipts.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
 - Visual redesigns must target the native APK, not the website or canvas mockups. Use Recompa's actual Classic screens as the baseline, not a blend of unrelated frontend designs.
 - Offer dark mode; default to dark with a saved light appearance option.
@@ -64,7 +66,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 ## Gotchas
 
 - Saved light appearance changes the content palette, not the dark framework dialog theme. Native chooser rows need matched dark backgrounds and light text, including selected/focused rows.
-- Catalog base titles can themselves be Spanish even with English descriptions. Its IGDB links can point to unrelated games, hacks, or foreign editions. Review the actual images, not just their host or metadata, and pin approved URLs. Do not restrict the whole catalog to a handful of covers: the user reported that this removed essentially all artwork. Verified square/wide originals must remain visible within portrait frames, not be rejected by aspect ratio. Use English-title posters only when a real English cover is unavailable.
+- Catalog base titles can themselves be Spanish even with English descriptions. Its IGDB links can point to unrelated games, hacks, foreign editions or modern remakes of classic games. Review the actual images against the original console and description, not just the title or host, and pin approved URLs. Do not restrict the whole catalog to a handful of covers. Fit verified square/wide originals completely within portrait frames. English-title posters are only shown when the user enables missing artwork.
 
 ## Pointers
 

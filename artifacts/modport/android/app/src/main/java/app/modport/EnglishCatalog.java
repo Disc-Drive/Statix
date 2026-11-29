@@ -8,6 +8,7 @@ import java.util.*;
 final class EnglishCatalog {
     private static final Map<String,String> TITLES=new HashMap<>();
     private static final Map<String,String> COVERS=new HashMap<>();
+    private static final Map<String,String> ORIGINAL_PLATFORMS=new HashMap<>();
     static {
         // Reviewed image URLs are pinned, not taken from a changing regional default.
         try(InputStream input=EnglishCatalog.class.getResourceAsStream("/english-covers.properties")){
@@ -19,9 +20,21 @@ final class EnglishCatalog {
         TITLES.put("gen2recomped","Pokémon Gold & Silver");
         TITLES.put("devilutionx","Diablo & Hellfire");
         TITLES.put("igor","Igor: Objective Uikokahonia");
+        TITLES.put("dw3-ds","Digimon World 3");
+        for(String id:new String[]{"soh","2ship2harkinian"})ORIGINAL_PLATFORMS.put(id,"n64");
+        for(String id:new String[]{"cubeevil4","paper-cut"})ORIGINAL_PLATFORMS.put(id,"gamecube");
+        for(String id:new String[]{"dw3-ds","silent-hill-decomp"})ORIGINAL_PLATFORMS.put(id,"ps1");
+        for(String id:new String[]{"emerald-recomp","ffta-recomp","fire-emblem-ss-recomp","shiningsource","legacytrilogy-thor"})
+            ORIGINAL_PLATFORMS.put(id,"gba");
+        ORIGINAL_PLATFORMS.put("eidos","ds");
+        ORIGINAL_PLATFORMS.put("starfox-enhanced","snes");
+        ORIGINAL_PLATFORMS.put("ultima3","nes");
+        ORIGINAL_PLATFORMS.put("tetroiddx","gbc");
+        ORIGINAL_PLATFORMS.put("shadow-of-the-colossus-android-port","ps2");
+        ORIGINAL_PLATFORMS.put("dissidia012-pc","psp");
+        ORIGINAL_PLATFORMS.put("rainbow-six-three-recomp","xbox");
         cover("007-project-russia","co3dlt");
         cover("0ad-android-releases","cobzs9");
-        cover("2ship2harkinian","co3pah");
         cover("3dworldrecomp","cob8wh");
         cover("3perecomp","co5tmw");
         cover("3u-native","co7lh7");
@@ -61,6 +74,9 @@ final class EnglishCatalog {
         // A provider's default/IGDB image is not evidence of its language or even its game.
         // Unknown images stay hidden; the caller draws an English-title portrait instead.
         if("logo".equals(kind))return "";
+        String platform=entry.optString("platformId");
+        String original=ORIGINAL_PLATFORMS.get(key(entry));
+        if(original!=null&&!platform.isEmpty()&&!original.equals(platform))return "";
         return COVERS.getOrDefault(key(entry),"");
     }
 }

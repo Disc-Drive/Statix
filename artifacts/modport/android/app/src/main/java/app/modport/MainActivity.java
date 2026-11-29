@@ -480,11 +480,26 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(appearance);
+        content.addView(heading("Recomp artwork",18,INK));
+        Switch showUnavailable=new Switch(this);showUnavailable.setTag("showUnavailableArtwork");
+        showUnavailable.setText("Show recomps with missing or broken artwork");
+        showUnavailable.setTextColor(INK);showUnavailable.setTextSize(14);
+        showUnavailable.setPadding(0,dp(12),0,dp(12));showUnavailable.setMinHeight(dp(52));
+        showUnavailable.setChecked(store.showUnavailableArtwork());
+        showUnavailable.setOnCheckedChangeListener((control,enabled)->{
+            boolean previous=store.showUnavailableArtwork();
+            try{store.state.put("showUnavailableArtwork",enabled);store.save();}
+            catch(Exception error){
+                try{store.state.put("showUnavailableArtwork",previous);}catch(JSONException ignored){}
+                render();message("Could not save artwork setting",error.getMessage());
+            }
+        });
+        content.addView(showUnavailable);
         note(content,"Recomps & emulation","Statix does not bundle game files or emulator cores.");
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.4\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.5\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

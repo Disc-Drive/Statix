@@ -25,6 +25,8 @@ public class RecompBrowseTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
+        // These sorting/build fixtures intentionally have no registered artwork.
+        store.state.put("showUnavailableArtwork",true);
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",ARM);
     }
     JSONObject entry(String name,long downloads) throws Exception {

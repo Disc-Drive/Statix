@@ -26,6 +26,7 @@ public class NativeAppearanceTest {
     @Before public void seed() throws Exception {
         context=RuntimeEnvironment.getApplication();
         context.getSharedPreferences("recomp_browser",0).edit().clear().putString("sort","Name A–Z").commit();
+        context.getSharedPreferences("artwork_health",0).edit().clear().commit();
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",
                 new String[]{"arm64-v8a","armeabi-v7a"});
         Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
@@ -39,7 +40,9 @@ public class NativeAppearanceTest {
             Set<String> names=new HashSet<>();
             for(int i=0;i<catalog.length()&&entries.length()<20;i++){
                 JSONObject entry=catalog.getJSONObject(i);
-                if(!Artwork.source(entry,"cover").isEmpty()&&names.add(entry.getString("name")))entries.put(entry);
+                String source=Artwork.source(entry,"cover");
+                if(!source.isEmpty()&&new File(new File(snapshot.getParentFile(),"artwork-fixtures"),
+                        Artwork.cacheFile(context,source).getName()).isFile()&&names.add(entry.getString("name")))entries.put(entry);
             }
             File fixtures=new File(snapshot.getParentFile(),"artwork-fixtures");
             for(int i=0;i<entries.length();i++)for(String kind:new String[]{"cover","hero","logo"}) {
@@ -64,6 +67,17 @@ public class NativeAppearanceTest {
             if(!entries.getJSONObject(i).has("downloads"))entries.getJSONObject(i).put("downloads",-1);
         }
         store.state.put("recomps",entries).put("recompFetchedAt",System.currentTimeMillis());store.save();
+    }
+    @After public void finishPendingArtworkBeforeRobolectricResetsItsLooper() throws Exception {
+        // Decode callbacks must not be stranded when Robolectric resets the main
+        // queue between tests. This matters now that full-resolution images can
+        // exceed the memory cache; disk-only images must remain testable too.
+        java.util.concurrent.ExecutorService pool=org.robolectric.util.ReflectionHelpers.getStaticField(Artwork.class,"POOL");
+        java.util.concurrent.CountDownLatch ready=new java.util.concurrent.CountDownLatch(3),release=new java.util.concurrent.CountDownLatch(1);
+        for(int i=0;i<3;i++)pool.submit(()->{ready.countDown();try{release.await(5,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException ignored){Thread.currentThread().interrupt();}});
+        try{assertTrue("Offline artwork decodes should finish promptly",ready.await(5,java.util.concurrent.TimeUnit.SECONDS));}
+        finally{release.countDown();}
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
     @Test public void landscapeScreensRenderRealNativeViews() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
@@ -106,6 +120,7 @@ public class NativeAppearanceTest {
             int realCovers=0;
             for(int attempt=0;attempt<40;attempt++){
                 Shadows.shadowOf(Looper.getMainLooper()).idle();realCovers=0;
+                layout(root,1920,1080);images.clear();findImages(root,images);
                 for(ImageView image:images){
                     Rect bounds=new Rect();
                     if(image.getHeight()>120&&image.getHeight()>image.getWidth()
@@ -114,7 +129,8 @@ public class NativeAppearanceTest {
                 }
                 if(realCovers>=4)break;Thread.sleep(25);
             }
-            assertTrue("Visible covers must contain real decoded art, not just title placeholders",realCovers>=4);
+            render(root,"visible-artwork-landscape",1920,1080);
+            assertTrue("Visible covers must contain real decoded art, not just title placeholders; decoded="+realCovers,realCovers>=4);
         }
         View tools=findDescription(root,"Tools");assertNotNull(tools);assertTrue(tools.isFocusable());
         assertTrue(tools.requestFocusFromTouch());assertTrue(tools.hasFocus());
@@ -307,13 +323,74 @@ public class NativeAppearanceTest {
                 Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
             }
         }
-        store.state.put("recomps",records);store.save();
+        store.state.put("recomps",records).put("showUnavailableArtwork",true);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         render(activity,"english-only-catalog",1920,1080);
         View root=activity.findViewById(android.R.id.content);
         for(String[] value:cases)assertNotNull(findText(root,value[2]));
         assertFalse(hasText(root,"Rojo y Azul"));assertFalse(hasText(root,"Oro y Plata"));
         assertFalse(hasText(root,"Diablo y Hellfire"));activity.finish();
+    }
+    @Test public void originalOcarinaCoverFitsCompletelyOnTheDetailsPage() throws Exception {
+        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
+        Assume.assumeTrue(snapshot.isFile());
+        JSONArray all=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8"));
+        JSONObject original=null;
+        for(int i=0;i<all.length();i++)if("soh".equals(all.getJSONObject(i).optString("gameId"))){original=all.getJSONObject(i);break;}
+        assertNotNull(original);String url=Artwork.source(original,"cover");
+        File target=Artwork.cacheFile(context,url),fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
+        assertTrue(fixture.isFile());target.getParentFile().mkdirs();Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
+        store.state.put("recomps",new JSONArray().put(original)).put("recompFetchedAt",System.currentTimeMillis());store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        render(activity,"ocarina-n64-library",1920,1080);
+        findCard(activity.findViewById(android.R.id.content)).performClick();
+        android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View root=details.getWindow().getDecorView();render(root,"ocarina-n64-details",1920,1080);
+        ImageView cover=root.findViewWithTag("recompPortraitCover");assertTrue(cover instanceof CoverView);
+        assertEquals(ImageView.ScaleType.FIT_START,cover.getScaleType());
+        assertTrue(cover.getHeight()<root.getHeight()-100);
+        android.graphics.drawable.Drawable image=cover.getDrawable();
+        RectF fitted=new RectF(0,0,image.getIntrinsicWidth(),image.getIntrinsicHeight());cover.getImageMatrix().mapRect(fitted);
+        assertTrue(fitted.left>=-1&&fitted.top>=-1&&fitted.right<=cover.getWidth()+1&&fitted.bottom<=cover.getHeight()+1);
+        details.dismiss();activity.finish();
+    }
+    @Test public void completeFittedArtworkHasRoundedImageCorners() {
+        CoverView image=new CoverView(context);Bitmap source=Bitmap.createBitmap(100,150,Bitmap.Config.ARGB_8888);
+        source.eraseColor(Color.RED);image.setImageBitmap(source);
+        image.measure(View.MeasureSpec.makeMeasureSpec(200,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(300,View.MeasureSpec.EXACTLY));
+        image.layout(0,0,200,300);
+        Bitmap result=Bitmap.createBitmap(200,300,Bitmap.Config.ARGB_8888);image.draw(new Canvas(result));
+        assertEquals(0,Color.alpha(result.getPixel(0,0)));assertEquals(0,Color.alpha(result.getPixel(199,299)));
+        assertEquals(Color.RED,result.getPixel(100,150));result.recycle();source.recycle();
+    }
+    @Test public void artworkSettingRevealsHiddenListingsWithoutDeletingThem() throws Exception {
+        JSONArray entries=store.recomps();
+        JSONObject missing=new JSONObject(entries.getJSONObject(0).toString()).put("id","missing-art#author/game")
+                .put("gameId","missing-art").put("name","Missing artwork test").put("art",new JSONObject());
+        entries.put(missing);int total=entries.length();store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View root=activity.findViewById(android.R.id.content);render(root,"artwork-hidden-default",1920,1080);
+        assertNull(findText(root,"Missing artwork test"));
+        JSONObject broken=entries.getJSONObject(0);String title=broken.getString("name"),url=Artwork.source(broken,"cover");
+        android.util.LruCache<String,Bitmap> cache=org.robolectric.util.ReflectionHelpers.getStaticField(Artwork.class,"MEMORY");
+        for(int i=0;i<40&&cache.get(url)==null;i++){Thread.sleep(25);Shadows.shadowOf(Looper.getMainLooper()).idle();}
+        Shadows.shadowOf(Looper.getMainLooper()).idle();Artwork.outcome(context,url,false);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));layout(root,1920,1080);
+        assertNull("Known failed cover must disappear from the grid",findText(root,title));
+        activity.navigate("Settings");root=activity.findViewById(android.R.id.content);
+        Switch control=root.findViewWithTag("showUnavailableArtwork");assertNotNull(control);assertFalse(control.isChecked());
+        control.setChecked(true);assertTrue(new ModStore(context).showUnavailableArtwork());
+        activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        assertNotNull(findText(root,"Missing artwork test"));
+        activity.navigate("Settings");root=activity.findViewById(android.R.id.content);
+        layout(root,1920,1080);View artworkSwitch=root.findViewWithTag("showUnavailableArtwork");
+        artworkSwitch.requestRectangleOnScreen(new Rect(0,0,artworkSwitch.getWidth(),artworkSwitch.getHeight()),true);
+        render(root,"artwork-setting",1920,1080);
+        ((Switch)root.findViewWithTag("showUnavailableArtwork")).setChecked(false);
+        activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        assertNull(findText(root,"Missing artwork test"));
+        assertEquals(total,new ModStore(context).recomps().length());assertFalse(new ModStore(context).showUnavailableArtwork());
+        activity.finish();
     }
     private View findCard(View view){
         if(view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;

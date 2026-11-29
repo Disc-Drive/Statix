@@ -26,6 +26,7 @@ public class RecompFeaturesTest {
     @Before public void setup() throws Exception {
         context=RuntimeEnvironment.getApplication();
         context.getSharedPreferences("recomp_browser",0).edit().clear().commit();
+        context.getSharedPreferences("artwork_health",0).edit().clear().commit();
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
@@ -120,7 +121,7 @@ public class RecompFeaturesTest {
         assertEquals(ImageView.ScaleType.FIT_CENTER,cover.getScaleType());
         cache.put(url,tall);Artwork.bind(cover,record,"cover");
         assertSame(tall,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
-        assertEquals(ImageView.ScaleType.CENTER_CROP,cover.getScaleType());
+        assertEquals(ImageView.ScaleType.FIT_CENTER,cover.getScaleType());
         cache.remove(url);square.recycle();tall.recycle();
     }
     @Test public void catalogDatesAndNumbersStayEnglishOnASpanishDevice() throws Exception {
@@ -133,6 +134,28 @@ public class RecompFeaturesTest {
             assertTrue(RecompBrowse.stats(record,"Most downloaded").startsWith("1,234"));
             assertTrue(RecompBrowse.stats(record,"Highest rated").startsWith("4.5"));
         }finally{java.util.Locale.setDefault(previous);}
+    }
+    @Test public void classicEditionCoversCannotUseSwitchOrRemakeArtwork() throws Exception {
+        JSONObject original=entry().put("gameId","soh").put("platformId","n64");
+        String n64=Artwork.source(original,"cover");
+        assertTrue(n64.contains("Nintendo_64"));assertFalse(n64.contains("cocv5r"));
+        JSONObject modern=entry().put("gameId","ankanative-ocarina").put("platformId","switch2");
+        assertTrue(Artwork.source(modern,"cover").contains("cocv5r"));
+        original.put("platformId","switch2");assertEquals("",Artwork.source(original,"cover"));
+        assertTrue(Artwork.source(entry().put("gameId","2ship2harkinian").put("platformId","n64"),"cover").contains("Nintendo_64"));
+        assertTrue(Artwork.source(entry().put("gameId","cubeevil4").put("platformId","gamecube"),"cover").contains("GameCube"));
+        assertEquals("Digimon World 3",EnglishCatalog.title(entry().put("gameId","dw3-ds"),"Digimon World"));
+    }
+    @Test public void missingAndFailedSourcesStayUnavailableUntilTheyRecover() throws Exception {
+        assertFalse(store.showUnavailableArtwork());
+        assertFalse(Artwork.available(context,entry()));
+        JSONObject verified=entry().put("gameId","007-project-russia");
+        String url=Artwork.source(verified,"cover");assertTrue(Artwork.available(context,verified));
+        JSONObject cachedWithoutProviderArt=new JSONObject(verified.toString());cachedWithoutProviderArt.remove("art");
+        assertEquals(url,Artwork.source(cachedWithoutProviderArt,"cover"));
+        Artwork.outcome(context,url,false);assertFalse(Artwork.available(context,verified));
+        assertTrue(context.getSharedPreferences("artwork_health",0).getStringSet("failed",Collections.emptySet()).contains(url));
+        Artwork.outcome(context,url,true);assertTrue(Artwork.available(context,verified));
     }
     @Test public void rejectsUnknownSchemaAndNonAuthorDownloads() throws Exception {
         assertFalse(RecompCatalog.validRelease("author/game","http://github.com/author/game/releases/download/v1/game.apk"));
@@ -248,7 +271,7 @@ public class RecompFeaturesTest {
     @Test public void recompsScreenRendersCachedListingsAndDownloadActions() throws Exception {
         JSONArray entries=RecompCatalog.parse(catalog().toString());
         entries.getJSONObject(0).put("art",new JSONObject());
-        store.state.put("recomps",entries);store.save();
+        store.state.put("recomps",entries).put("showUnavailableArtwork",true);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("Recomps");
         String text=allText(activity.findViewById(android.R.id.content));

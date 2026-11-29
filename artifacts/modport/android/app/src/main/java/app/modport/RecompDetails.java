@@ -26,7 +26,6 @@ final class RecompDetails {
     private Dialog dialog;
     private LinearLayout body;
     private TextView favoriteButton;
-    private ImageView backdrop;
     private ImageView cover;
 
     RecompDetails(MainActivity ui,RecompDownloads downloads,RecompLibrary.Game game,
@@ -56,9 +55,11 @@ final class RecompDetails {
         page.setPadding(ui.dpSize(22),ui.dpSize(7),ui.dpSize(22),ui.dpSize(12));
         int width=ui.getResources().getConfiguration().screenWidthDp;
         int coverWidth=Math.min(210,Math.max(96,(width-44)*30/100));
-        cover=new ImageView(ui);cover.setTag("recompPortraitCover");
+        cover=new CoverView(ui);cover.setTag("recompPortraitCover");
         cover.setScaleType(ImageView.ScaleType.FIT_START);
-        LinearLayout.LayoutParams posterSize=new LinearLayout.LayoutParams(ui.dpSize(coverWidth),-1);
+        int coverHeight=Math.min(Math.round(coverWidth*1.5f),
+                Math.max(120,ui.getResources().getConfiguration().screenHeightDp-100));
+        LinearLayout.LayoutParams posterSize=new LinearLayout.LayoutParams(ui.dpSize(coverWidth),ui.dpSize(coverHeight));
         posterSize.setMargins(0,0,ui.dpSize(width<600?14:24),0);page.addView(cover,posterSize);
         ScrollView scroll=new ScrollView(ui);scroll.setTag("recompDetailsScroll");scroll.setFillViewport(false);
         body=ui.column();body.setPadding(0,0,0,ui.dpSize(28));
@@ -69,15 +70,7 @@ final class RecompDetails {
             favoriteState.toggle();favoriteButton.setText(favoriteState.isFavorite()?"♥":"♡");
         });
         renderBuild();
-        FrameLayout frame=new FrameLayout(ui);frame.setBackgroundColor(MainActivity.PAPER);
-        backdrop=new ImageView(ui);backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        frame.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        View dim=new View(ui);dim.setBackgroundColor(ui.isLightAppearance()?
-                android.graphics.Color.argb(235,231,234,229):android.graphics.Color.argb(218,12,16,25));
-        frame.addView(dim,new FrameLayout.LayoutParams(-1,-1));
-        root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        frame.addView(root,new FrameLayout.LayoutParams(-1,-1));updateBackdrop();
-        dialog.setContentView(frame);
+        dialog.setContentView(root);
         dialog.setOnKeyListener((d,key,event)->{
             if(key==KeyEvent.KEYCODE_BACK&&event.getAction()==KeyEvent.ACTION_UP){dialog.dismiss();return true;}
             return false;
@@ -97,7 +90,6 @@ final class RecompDetails {
 
     private void renderBuild() {
         body.removeAllViews();
-        updateBackdrop();
         Artwork.bind(cover,selectedBuild,"cover");
         LinearLayout identity=ui.column();body.addView(identity);
         String logoSource=Artwork.source(selectedBuild,"logo");
@@ -131,11 +123,6 @@ final class RecompDetails {
         addRequirements();
         addGameFiles();
         addProject();
-    }
-    private void updateBackdrop(){
-        if(backdrop==null)return;
-        if(Artwork.source(selectedBuild,"hero").isEmpty())backdrop.setImageDrawable(null);
-        else Artwork.bind(backdrop,selectedBuild,"hero");
     }
     private void focusControl(TextView control){
         control.setBackground(ui.rounded(MainActivity.SURFACE,24));

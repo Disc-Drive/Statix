@@ -69,6 +69,7 @@ final class ModStore {
     JSONArray recompDownloads() { return state.optJSONArray("recompDownloads"); }
     JSONArray emulators() { return state.optJSONArray("emulators"); }
     boolean featureVisible(String key) { return dashboard().optBoolean(key, true); }
+    boolean showUnavailableArtwork(){return state.optBoolean("showUnavailableArtwork",false);}
 
     void putRomRoot(JSONObject root) throws Exception {
         for (int i = 0; i < romRoots().length(); i++) {
