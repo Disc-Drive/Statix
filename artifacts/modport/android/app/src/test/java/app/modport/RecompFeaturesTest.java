@@ -276,10 +276,10 @@ public class RecompFeaturesTest {
         store.state.put("recomps",entries).put("showUnavailableArtwork",true);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("Recomps");
+        View details=findDetails(activity.findViewById(android.R.id.content));
         String text=allText(activity.findViewById(android.R.id.content));
         assertTrue(text.contains("Test Game"));
         assertTrue(text.contains("STATIX"));
-        View details=findDetails(activity.findViewById(android.R.id.content));
         assertNotNull(details);details.performClick();
         Dialog release=org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertTrue(allText(release.getWindow().getDecorView()).contains("Install"));

@@ -294,3 +294,17 @@ mtime_ms = 1795973644566
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/5e79f87a-9b1f-4d84-a95a-3b1ab835402c/93264f3a-d2a2-4f89-89e3-36d644d26fbd"
 storage_version_token = "1795973691265866"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "8QRIjGjg5U7Oy5K9ZrUhl"
+uri = "file://generated-artifacts/modport/Statix-0.8.11-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.11 APK"
+description = "Larger cover-first recomp cards with full titles. Saved sort order, sleep/wake view retention, and Home with standard filters after a complete close. Install over the existing app."
+logical_id = "43c11157-2c2a-4635-844c-3b27504b514d"
+content_hash = "sha256:f74efa8e278b179c005608b39cced29432b37e5cb6b04c5a550607abe83db587"
+size = 2690741
+mtime_ms = 1795975116013
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/43c11157-2c2a-4635-844c-3b27504b514d/42344218-968e-4f58-82a5-89f2dedb03c9"
+storage_version_token = "1795975133877333"
+content_type = "application/octet-stream"

@@ -15,6 +15,23 @@ import java.util.*;
 
 /** Native game-port library presented as Statix. */
 final class RecompScreen {
+    private android.os.Bundle pendingShelfSession;
+    private boolean reopenSearch;
+    android.os.Bundle saveSession(){
+        android.os.Bundle state=new android.os.Bundle();
+        state.putString("query",query);state.putString("platform",platform);state.putString("type",type);
+        state.putString("compatibility",compatibility);state.putString("status",status);state.putString("selectedGame",selectedGame);
+        state.putBoolean("searchOpen",searchControls!=null&&searchControls.getVisibility()==View.VISIBLE);
+        if(shelf!=null)state.putBundle("shelf",shelf.saveSession());
+        return state;
+    }
+    void restoreSession(android.os.Bundle state){
+        if(state==null)return;
+        query=state.getString("query","");platform=state.getString("platform","All platforms");
+        type=state.getString("type","All types");compatibility=state.getString("compatibility","All builds");
+        status=state.getString("status","All");selectedGame=state.getString("selectedGame","");
+        reopenSearch=state.getBoolean("searchOpen",!query.isEmpty());pendingShelfSession=state.getBundle("shelf");
+    }
     private static final String PREFS="recomp_browser";
     private final MainActivity ui;
     private final ModStore store;
@@ -28,7 +45,7 @@ final class RecompScreen {
     private String query="",platform="All platforms",type="All types",compatibility="All builds",
             sort="Recently updated",status="All",selectedGame="";
     private HorizontalGameShelf shelf;
-    private TextView selectionLabel,inventoryLabel;
+    private TextView inventoryLabel;
     private Set<String> favorites=new HashSet<>(),installedPackages=new HashSet<>();
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable artworkChanged=this::refreshArtworkVisibility;
@@ -129,7 +146,7 @@ final class RecompScreen {
         });
         searchControls.addView(closeSearch,new LinearLayout.LayoutParams(ui.dpSize(28),ui.dpSize(38)));
         shell.addView(searchControls);
-        boolean expanded=!query.isEmpty();
+        boolean expanded=!query.isEmpty()||reopenSearch;
         searchControls.setVisibility(expanded?View.VISIBLE:View.GONE);
         searchField.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
@@ -260,16 +277,15 @@ final class RecompScreen {
         return items;
     }
     private void renderShelf(List<RecompLibrary.Game> games,RecompLibrary.Game selected){
-        selectionLabel=ui.heading(selected.name,19,MainActivity.INK);selectionLabel.setSingleLine(true);
-        selectionLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);results.addView(selectionLabel);
         shelf=new HorizontalGameShelf(ui,true,shelfItems(games),item->{
-            selectedGame=item.id;selectionLabel.setText(item.name);
+            selectedGame=item.id;
             for(RecompLibrary.Game game:games)if(game.id.equals(item.id)){setBackdrop(game);break;}
         },item->{
             selectedGame=item.id;
             for(RecompLibrary.Game game:games)if(game.id.equals(item.id)){details(game);break;}
         });
         shelf.setTag("recompShelf");results.addView(shelf,new LinearLayout.LayoutParams(-1,0,1));
+        shelf.restoreSession(pendingShelfSession);pendingShelfSession=null;
         inventoryLabel=ui.text("",11,MainActivity.MUTED);inventoryLabel.setTag("recompInventory");
         results.addView(inventoryLabel);updateInventory(games.size());
     }
@@ -312,7 +328,12 @@ final class RecompScreen {
         new AlertDialog.Builder(ui).setTitle("Search & filters").setItems(choices,(d,w)->{
             if(w==0)chooseValue("Build type",availableTypes(),type,value->{type=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
             else if(w==1)chooseValue("Device requirements",Arrays.asList(RecompBrowse.COMPATIBILITY),compatibility,value->{compatibility=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
-            else if(w==2)chooseValue("Sort games",Arrays.asList(RecompBrowse.SORTS),sort,value->{sort=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
+            else if(w==2)chooseValue("Sort games",Arrays.asList(RecompBrowse.SORTS),sort,value->{
+                if(!ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString("sort",value).commit()){
+                    ui.showError("Could not save the sort order.");return;
+                }
+                sort=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();
+            });
             else reset();
         }).setNegativeButton("Close",null).show();
     }
@@ -338,7 +359,7 @@ final class RecompScreen {
     }
     private void reset() {
         query="";platform="All platforms";type="All types";compatibility="All builds";
-        sort="Recently updated";status="All";
+        status="All";reopenSearch=false;
         if(searchField!=null){searchField.setText("");searchControls.setVisibility(View.GONE);}
         updateFilterLabel();drawStatusChips(screenWidthDp()>=760);drawPlatformChips();fill();
     }
@@ -372,9 +393,11 @@ final class RecompScreen {
     }
     private void restorePreferences() {
         SharedPreferences p=ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
-        // Old browser choices are not defaults. Only deliberate favorites survive visits.
+        // Sort and favorites are durable preferences; filters belong only to the active Android task.
+        sort=p.getString("sort","Recently updated");
+        if(!Arrays.asList(RecompBrowse.SORTS).contains(sort))sort="Recently updated";
         p.edit().remove("query").remove("platform").remove("type").remove("compatibility")
-                .remove("sort").remove("status").remove("selectedGame").apply();
+                .remove("status").remove("selectedGame").apply();
         favorites=new HashSet<>(p.getStringSet("favorites",Collections.emptySet()));
         JSONObject aliases=store.state.optJSONObject("recompAliases");
         if(aliases!=null){

@@ -58,7 +58,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 
 ## User preferences
 
-- Show app icons beside app names.
+- Keep app icons prominent for installed apps and emulators. Recomp carousel cards are deliberately cover-first: complete portrait box art, then the full wrapping game title underneath. No letter badges, additional app icons, platform caption or repeated game title above the carousel.
 - ENGLISH ONLY, including recomp names, artwork, catalog labels, dates, and cached data. Unknown artwork must not be assumed to be English.
 - Remove the entire "Device check: Meets requirements. Android and CPU architecture only; not a performance rating." message. Do not replace it with another disclaimer or explanation.
 - Use portrait cover art. Recomp details keep the cover fixed on the left while the description and other details scroll independently on the right.
@@ -70,8 +70,9 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Keep Modport independent, not a Recompa fork. Match Recompa's actual Classic screens and interactions closely, not just its visual style.
 - Add targeted improvements to that baseline rather than repeatedly inventing a different design. The user cited optional driver selection as an example of a later addition.
 - Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
-- Home is the default start page. Only an explicit Start page choice in Settings can override it; do not reopen the previous task's page by default.
-- Browsing choices (platform, type, requirements, sort, status, search and selected game) are temporary and must not survive a fresh visit. Keep deliberate Settings preferences and favorites persistent. A persisted Xbox selection previously made the catalog appear limited to 38 games; this was a filter, not duplicate removal.
+- A complete close followed by a fresh launch must open Home with standard catalog filters. There is no Start page override. Sleep, waking the device or briefly switching apps must retain the most recent page, selections and carousel position instead of rebuilding the view.
+- Sort order is a durable preference, including Highest rated; retain it across navigation, sleep, full closure and Reset filters until the user chooses another order. Platform, type, requirements, status, search and selected game belong to the active Android task only. Preserve these in memory and Android task-restoration state, not long-lived preferences. Favorites and deliberate Settings preferences remain saved.
+- A persisted Xbox selection previously made the catalog appear limited to 38 games; this was a filter, not duplicate removal. Reset catalog selections on a genuinely fresh launch, not just a sleep/wake cycle or a page change.
 - Show navigation on Recomps as well as other pages. Recomps and Home Installed use horizontal, recycled shelves with stable controller focus; do not construct every game tile or cap the list at 48. Keep controls static while browsing sideways; the visible toggle and controller Start can explicitly hide/show controls.
 - Center the status tabs above a clearly styled button labeled "Platform: All" or the selected platform. Do not render the platform selector as an unstyled subtitle.
 - GitHub download-site preparation must work without requiring the GitHub integration. Do not publish anything or make application source public without the user's approval.

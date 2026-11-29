@@ -36,7 +36,7 @@ not removed automatically when Modport itself is uninstalled.
   loader or launch protocol.
 - Recomp browsing has labeled platform, build-type, device-requirements, and sort
   selectors with visible arrows, selection indicators and controller focus.
-  Browsing choices reset on fresh visits; only deliberate Settings and favorites persist.
+  Browsing selections survive the active task, including sleep; sort order, Settings and favorites also survive a complete close.
 - Ordering supports source-reported fork download counts, community ratings
   (with vote counts), release date, name, and declared device requirements.
   Filtering and sorting happen across the whole catalog before pagination.
@@ -161,11 +161,18 @@ Games page redirects to Home, which exposes the complete installed collection.
 The overflow menu contains catalog actions only; Search is a wider labeled
 button immediately left of Refresh.
 
-Home is the default start page; Settings has an explicit Start page preference.
-The previous task's page does not determine a new launch destination. Platform,
-search, build type, requirements, sort, status and selected game are temporary
-browsing choices and reset on fresh visits. Favorites, appearance, artwork
-visibility, dashboard features and the deliberate start-page preference persist.
+A fresh launch after completely closing the app always starts at Home, with
+standard catalog filters and the user's saved sort order. The former Start page
+override is no longer shown or applied. Platform, search, build type, requirements,
+status, selected game and carousel position survive page changes, sleep/wake and
+Android's restoration of an existing task. They are kept in the active Activity
+and its small saved-instance Bundle, not long-lived browser preferences.
+
+Sort order, including Highest rated, is saved when explicitly chosen and is not
+changed by Reset filters, sleep or closing the app. Favorites, appearance,
+artwork visibility and dashboard features also remain saved. Resume refreshes
+installed-package information without replacing an unchanged carousel; when
+packages actually change, rendering restores the current task's view state.
 
 Recomps now uses a horizontal RecyclerView shelf, sharing its recycled-tile
 implementation with Home Installed. Every matching game is in the adapter, with
@@ -175,6 +182,12 @@ automatically resizing the navigation. Start and the visible controls toggle
 remain available for deliberate expansion. A framed Platform button makes the
 active console selection explicit. Artwork visibility updates preserve the
 existing shelf and game identities.
+
+Recomp cards contain only a complete fitted portrait cover and the full wrapping
+title below it. There are no monogram badges, extra app icons, platform captions,
+or duplicate title above the shelf. Cards use the space freed by removing these
+elements for larger artwork; portrait sizing stays within the viewport. Home
+Installed keeps its existing prominent app icons and titles.
 
 Downloads query Android installation state, offering Open for installed packages
 and Update only when the downloaded APK has a higher Android version code.

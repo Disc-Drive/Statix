@@ -127,7 +127,7 @@ public class RecompBrowseTest {
         JSONObject result=RecompCatalog.parse(raw.toString()).getJSONObject(0);
         assertEquals(-1,result.getDouble("rating"),0);assertEquals(0,result.getInt("ratingCount"));
     }
-    @Test public void nativeControlsSortAllGamesButDoNotRestoreTransientChoices() throws Exception {
+    @Test public void nativeControlsKeepSortAndTaskFiltersButResetOnlyFilters() throws Exception {
         JSONArray entries=new JSONArray();for(int i=1;i<=61;i++)entries.put(entry("Game "+i,i));
         store.state.put("recomps",entries);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
@@ -138,13 +138,20 @@ public class RecompBrowseTest {
         findDescription(root,"Search").performClick();
         EditText search=findSearch(root);assertTrue(search.isShown());search.setText("Game 61");idle(root);assertEquals(1,cards(root).size());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
-        assertEquals("",findSearch(root).getText().toString());
-        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
+        assertEquals("Game 61",findSearch(root).getText().toString());
+        assertEquals("Most downloaded",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
         findText(root,"Reset").performClick();idle(root);
         assertEquals("",findSearch(root).getText().toString());
-        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
+        assertEquals("Most downloaded",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
         assertEquals(61,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());assertTrue(cards(root).size()<20);
+        chooseSort(root,"Highest rated");idle(root);
+        assertEquals("Highest rated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
         activity.finish();
+        activity=Robolectric.buildActivity(MainActivity.class).setup().get();assertEquals("Home",activity.currentTab());
+        activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
+        assertEquals("",findSearch(root).getText().toString());assertEquals(61,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());
+        findDescription(root,"Search").performClick();findText(root,"Reset").performClick();idle(root);
+        assertEquals("Highest rated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));activity.finish();
     }
     @Test public void nativeChooserRemainsReadableInLightModeAndOffersAllSorts() throws Exception {
         store.state.put("appearance","light").put("recomps",new JSONArray().put(entry("Game",100)));store.save();
@@ -179,6 +186,7 @@ public class RecompBrowseTest {
         second.getJSONObject("requirements").put("min_sdk",99);
         store.state.put("recomps",new JSONArray().put(first).put(second).put(entry("Other",1)));store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        activity.navigate("Recomps");
         View root=activity.findViewById(android.R.id.content);idle(root);assertEquals(2,cards(root).size());
         View game=null;for(View card:cards(root))if(card.getContentDescription().toString().startsWith("Zelda,"))game=card;
         assertNotNull(game);game.performClick();
@@ -195,8 +203,7 @@ public class RecompBrowseTest {
         assertTrue(allText(page).contains("99"));details.dismiss();
         findDescriptionPrefix(root,"Favorites").performClick();idle(root);assertEquals(1,cards(root).size());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
-        assertEquals(2,cards(root).size());
-        findDescriptionPrefix(root,"Favorites").performClick();idle(root);assertEquals(1,cards(root).size());
+        assertEquals(1,cards(root).size());
         assertTrue(cards(root).get(0).getContentDescription().toString().startsWith("Zelda,"));
         activity.finish();
     }

@@ -36,27 +36,27 @@ public class BrowserDefaultsTest {
                 .put("downloads",i).put("addedAt","").put("requirements",new JSONObject()));
         store.state.put("recomps",entries).put("catalogVersion",1).put("showUnavailableArtwork",true);store.save();
     }
-    @Test public void launchesHomeNotThePreviousTaskPageAndOnlySettingsChangesTheStartPage() throws Exception{
+    @Test public void coldLaunchAlwaysUsesHomeAndHasNoStartPageOverride() throws Exception{
+        ModStore oldSettings=new ModStore(context);oldSettings.state.put("startPage","Emulators");oldSettings.save();
         Bundle old=new Bundle();old.putString("tab","Recomps");
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup(old).get();
         assertEquals("Home",activity.currentTab());activity.navigate("Settings");
-        Spinner start=activity.findViewById(android.R.id.content).findViewWithTag("startPage");assertNotNull(start);
-        Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals("Home",start.getSelectedItem());
-        start.setSelection(Arrays.asList(BottomNavigation.PAGES).indexOf("Emulators"));
-        Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals("Emulators",new ModStore(context).state.getString("startPage"));
+        assertNull(activity.findViewById(android.R.id.content).findViewWithTag("startPage"));
         activity.finish();MainActivity reopened=Robolectric.buildActivity(MainActivity.class).setup(old).get();
-        assertEquals("Emulators",reopened.currentTab());reopened.finish();
+        assertEquals("Home",reopened.currentTab());reopened.finish();
     }
-    @Test public void browsingChoicesResetButFavoritesAndDeliberateSettingsRemain() throws Exception{
+    @Test public void taskSelectionsSurviveSleepAndRestorationButOnlySortAndSettingsSurviveClosing() throws Exception{
         SharedPreferences preferences=context.getSharedPreferences("recomp_browser",0);
         preferences.edit().putString("platform","Xbox").putString("query","Game 0000").putString("status","Favorites")
-                .putString("type","recomp").putString("compatibility","Meets requirements").putString("sort","Most downloaded")
+                .putString("type","recomp").putString("compatibility","Meets requirements").putString("sort","Highest rated")
                 .putStringSet("favorites",Collections.singleton("fixture-0")).commit();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
+        org.robolectric.android.controller.ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity activity=controller.get();activity.navigate("Recomps");
         View root=activity.findViewById(android.R.id.content);layout(root);
         Button selector=root.findViewWithTag("recompPlatformSelector");assertEquals("Platform: All  ▾",selector.getText().toString());
         HorizontalGameShelf shelf=root.findViewWithTag("recompShelf");assertEquals(1000,shelf.itemCount());
-        for(String key:new String[]{"platform","query","status","type","compatibility","sort","selectedGame"})assertFalse(key,preferences.contains(key));
+        for(String key:new String[]{"platform","query","status","type","compatibility","selectedGame"})assertFalse(key,preferences.contains(key));
+        assertEquals("Highest rated",preferences.getString("sort",""));
         assertTrue(preferences.getStringSet("favorites",Collections.emptySet()).contains("fixture-0"));
         selector.performClick();AlertDialog platform=ShadowAlertDialog.getLatestAlertDialog();int xbox=-1;
         for(int i=0;i<platform.getListView().getCount();i++)if("Xbox".equals(platform.getListView().getAdapter().getItem(i)))xbox=i;
@@ -64,9 +64,26 @@ public class BrowserDefaultsTest {
         selector=root.findViewWithTag("recompPlatformSelector");assertEquals("Platform: Xbox  ▾",selector.getText().toString());
         assertEquals(1,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root);
+        assertEquals("Platform: Xbox  ▾",((Button)root.findViewWithTag("recompPlatformSelector")).getText().toString());
+        HorizontalGameShelf beforeSleep=root.findViewWithTag("recompShelf");
+        controller.pause().stop();controller.restart().start().resume().visible();
+        assertSame(beforeSleep,activity.findViewById(android.R.id.content).findViewWithTag("recompShelf"));
+        assertEquals("Recomps",activity.currentTab());assertEquals(1,beforeSleep.itemCount());
+        Bundle sleepingTask=new Bundle();controller.pause().saveInstanceState(sleepingTask).stop().destroy();
+        android.os.Parcel parcel=android.os.Parcel.obtain();parcel.writeBundle(sleepingTask);parcel.setDataPosition(0);
+        Bundle restored=parcel.readBundle(MainActivity.class.getClassLoader());parcel.recycle();
+        controller=Robolectric.buildActivity(MainActivity.class).setup(restored);activity=controller.get();
+        assertEquals("Recomps",activity.currentTab());root=activity.findViewById(android.R.id.content);layout(root);
+        assertEquals("Platform: Xbox  ▾",((Button)root.findViewWithTag("recompPlatformSelector")).getText().toString());
+        assertEquals(1,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());
+        controller.pause().stop().destroy();
+        controller=Robolectric.buildActivity(MainActivity.class).setup();activity=controller.get();
+        assertEquals("Home",activity.currentTab());activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root);
         assertEquals("Platform: All  ▾",((Button)root.findViewWithTag("recompPlatformSelector")).getText().toString());
         assertEquals(1000,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());
-        assertTrue(new ModStore(context).showUnavailableArtwork());activity.finish();
+        assertEquals("Highest rated",preferences.getString("sort",""));
+        assertTrue(preferences.getStringSet("favorites",Collections.emptySet()).contains("fixture-0"));
+        assertTrue(new ModStore(context).showUnavailableArtwork());controller.pause().stop().destroy();
     }
     @Test public void everyCatalogEntryIsReachableWithoutBindingAllCoversOrMovingTheChrome() throws Exception{
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");

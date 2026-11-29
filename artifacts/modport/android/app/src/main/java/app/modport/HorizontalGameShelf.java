@@ -1,6 +1,7 @@
 package app.modport;
 
 import android.graphics.Color;
+import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 import androidx.recyclerview.widget.*;
@@ -65,6 +66,20 @@ final class HorizontalGameShelf extends RecyclerView {
         pending=-1;difference.dispatchUpdatesTo(adapter);
     }
     int itemCount(){return items.size();}
+    Bundle saveSession(){
+        Bundle state=new Bundle();state.putParcelable("layout",layout.onSaveInstanceState());
+        state.putInt("cursor",cursor);state.putBoolean("focused",hasFocus());
+        if(!items.isEmpty())state.putString("selected",items.get(Math.min(cursor,items.size()-1)).id);
+        return state;
+    }
+    void restoreSession(Bundle state){
+        if(state==null||items.isEmpty())return;
+        int index=positionOf(state.getString("selected",""));
+        cursor=index>=0?index:Math.max(0,Math.min(items.size()-1,state.getInt("cursor",0)));
+        if(state.getParcelable("layout")!=null)layout.onRestoreInstanceState(state.getParcelable("layout"));
+        if(state.getBoolean("focused")){pending=cursor;post(this::finishPendingFocus);}
+        emitSelection();
+    }
     int positionOf(String id){for(int i=0;i<items.size();i++)if(items.get(i).id.equals(id))return i;return -1;}
     int selectedIndex(){return cursor;}
     void focusIndex(int position){
@@ -91,7 +106,8 @@ final class HorizontalGameShelf extends RecyclerView {
             setPadding(inset,ui.dpSize(5),inset,ui.dpSize(9));return;
         }
         if(!covers||h<=0)return;
-        int width=Math.max(ui.dpSize(108),Math.min(ui.dpSize(250),Math.round((h-ui.dpSize(84))*2f/3f)+ui.dpSize(12)));
+        int maximum=Math.min(ui.dpSize(420),Math.max(ui.dpSize(108),w-ui.dpSize(24)));
+        int width=Math.min(maximum,Math.max(ui.dpSize(180),Math.round((h-ui.dpSize(68))*2f/3f)+ui.dpSize(16)));
         if(width!=cardWidth){cardWidth=width;post(()->{if(!isComputingLayout())adapter.notifyDataSetChanged();});}
     }
     private void paint(View tile,boolean focus){
@@ -111,15 +127,21 @@ final class HorizontalGameShelf extends RecyclerView {
             image=covers?new CoverView(ui):new ImageView(ui);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             tile.addView(image,new LinearLayout.LayoutParams(covers?-1:ui.dpSize(76),covers?0:ui.dpSize(76),covers?1:0));
-            identity=AppIcons.row(ui,"","",covers?14:22,MainActivity.INK);
-            title=(TextView)identity.getChildAt(1);title.setMaxLines(2);title.setMinLines(2);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            if(!covers){
+            if(covers){
+                identity=ui.column();identity.setPadding(0,ui.dpSize(8),0,0);
+                title=ui.heading("",16,MainActivity.INK);title.setGravity(Gravity.CENTER);
+                title.setMinLines(2);title.setEllipsize(null);
+                identity.addView(title,new LinearLayout.LayoutParams(-1,-2));
+            }else{
+                identity=AppIcons.row(ui,"","",22,MainActivity.INK);
+                title=(TextView)identity.getChildAt(1);title.setMaxLines(2);title.setMinLines(2);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 identity.removeViewAt(0);title.setGravity(Gravity.CENTER);identity.setPadding(0,ui.dpSize(12),0,0);
             }
             tile.addView(identity,new LinearLayout.LayoutParams(-1,-2));
             subtitle=ui.text("",11,MainActivity.MUTED);subtitle.setSingleLine(true);
-            subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(subtitle);
+            subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if(!covers)tile.addView(subtitle);
             tile.setFocusable(true);tile.setFocusableInTouchMode(true);tile.setClickable(true);tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             tile.setAccessibilityDelegate(new View.AccessibilityDelegate(){
                 @Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){
@@ -148,13 +170,10 @@ final class HorizontalGameShelf extends RecyclerView {
             size.setMargins(0,0,ui.dpSize(10),0);card.tile.setLayoutParams(size);
             card.tile.setTag((covers?"recomp:":"installed:")+item.id);
             card.title.setText(item.name);card.subtitle.setText(item.subtitle);
-            card.subtitle.setVisibility(item.subtitle.isEmpty()?View.GONE:View.VISIBLE);
+            card.subtitle.setVisibility(covers||item.subtitle.isEmpty()?View.GONE:View.VISIBLE);
             card.tile.setContentDescription((covers?"":"Open ")+item.name+(item.subtitle.isEmpty()?"":", "+item.subtitle)+(covers?", details":""));
             if(covers){
                 Artwork.bind(card.image,item.artwork,"cover");
-                LinearLayout replacement=AppIcons.row(ui,item.name,item.pkg,14,MainActivity.INK);
-                View icon=replacement.getChildAt(0);replacement.removeView(icon);
-                card.identity.removeViewAt(0);card.identity.addView(icon,0);
             }else{
                 card.image.setImageDrawable(null);
                 try{card.image.setImageDrawable(ui.getPackageManager().getApplicationIcon(item.pkg));}

@@ -33,6 +33,8 @@ public final class MainActivity extends Activity {
     private RecompAutoInstaller autoInstaller;
     private LinearLayout screen, content, catalogList;
     private BottomNavigation bottomNavigation;
+    private RecompScreen currentRecomps;
+    private Bundle browserSession,homeShelfSession;
     private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
     private boolean hasResumed;
     private boolean busy = false, recompLoadAttempted = false;
@@ -66,10 +68,14 @@ public final class MainActivity extends Activity {
         if (saved != null) {
             pendingRomArtwork=saved.getString("pendingRomArtwork","");
             pendingModId=saved.getString("pendingModId","");
+            if(saved.getBoolean("statixSession",false)){
+                String page=destination(saved.getString("activePage","Home"));
+                tab=Arrays.asList(BottomNavigation.PAGES).contains(page)?page:"Home";
+                browserSession=saved.getBundle("browserSession");homeShelfSession=saved.getBundle("homeShelfSession");
+            }
         }
         try {
             store=new ModStore(this);
-            tab=startPage();
             applyAppearance();
             for (int i=0;i<store.installs().length();i++) {
                 JSONObject record = store.installs().getJSONObject(i);
@@ -89,8 +95,10 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if(hasResumed&&store!=null&&!busy){
+            String before=installedGameApps().toString();
             loadGames();
-            if("Recomps".equals(tab))render();
+            if(!before.equals(installedGameApps().toString()))render();
+            else if(currentRecomps!=null)currentRecomps.refreshInstalledPackages();
         }
         hasResumed=true;
         if(autoInstaller!=null)autoInstaller.resume();
@@ -100,6 +108,7 @@ public final class MainActivity extends Activity {
         if(focused&&store!=null&&!busy)maybeRefreshRecomps();
     }
     @Override protected void onPause() {
+        captureViewSession();
         if(autoInstaller!=null)autoInstaller.pause();
         super.onPause();
     }
@@ -108,6 +117,8 @@ public final class MainActivity extends Activity {
         else showError("The installer is not ready. Reopen Statix and try again.");
     }
     @Override protected void onSaveInstanceState(Bundle out) {
+        captureViewSession();out.putBoolean("statixSession",true);out.putString("activePage",tab);
+        out.putBundle("browserSession",browserSession);out.putBundle("homeShelfSession",homeShelfSession);
         out.putString("pendingRomArtwork",pendingRomArtwork);
         out.putString("pendingModId",pendingModId);
         super.onSaveInstanceState(out);
@@ -251,7 +262,14 @@ public final class MainActivity extends Activity {
          LinearLayout c=card(parent); c.setBackground(rounded(isLightAppearance()?Color.rgb(215,231,214):Color.rgb(37,57,54),14));
          c.addView(heading(title,16,INK)); c.addView(text(body,14,INK));
     }
+    private void captureViewSession(){
+        if(currentRecomps!=null)browserSession=currentRecomps.saveSession();
+        View root=findViewById(android.R.id.content);
+        HorizontalGameShelf home=root==null?null:root.findViewWithTag("installedShelf");
+        if(home!=null)homeShelfSession=home.saveSession();
+    }
     private void render() {
+         captureViewSession();currentRecomps=null;
          tab=destination(tab);
          applyAppearance();
          screen=column(); screen.setBackgroundColor(PAPER);
@@ -281,8 +299,14 @@ public final class MainActivity extends Activity {
         setContentView(screen); screen.requestApplyInsets();
         bottomNavigation.select(tab);
         switch(tab) {
-            case "Home": new DashboardScreen(this,store).render(content); break;
-            case "Recomps": new RecompScreen(this,store).render(content); break;
+            case "Home":
+                new DashboardScreen(this,store).render(content);
+                HorizontalGameShelf installed=content.findViewWithTag("installedShelf");
+                if(installed!=null)installed.restoreSession(homeShelfSession);
+                break;
+            case "Recomps":
+                currentRecomps=new RecompScreen(this,store);currentRecomps.restoreSession(browserSession);
+                currentRecomps.render(content);break;
              case "Emulators": new EmulatorsScreen(this,store).render(content); break;
              case "Downloads": new RecompScreen(this,store).renderDownloads(content); break;
             case "Library": renderLibrary(); break;
@@ -309,10 +333,6 @@ public final class MainActivity extends Activity {
         tab=destination(destination);render();
     }
     private String destination(String page){return "ROMs".equals(page)?"Emulators":"Games".equals(page)?"Home":page;}
-    private String startPage(){
-        String page=store.state.optString("startPage","Home");
-        return Arrays.asList(BottomNavigation.PAGES).contains(page)?page:"Home";
-    }
     void setTab(String destination) {tab=destination(destination);}
     String currentTab() {return tab;}
     Set<String> installedPackages() {
@@ -459,24 +479,6 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(appearance);
-        content.addView(heading("Start page",18,INK));
-        Spinner start=spinner(Arrays.asList(BottomNavigation.PAGES));start.setTag("startPage");
-        start.setContentDescription("Start page");
-        start.setSelection(Arrays.asList(BottomNavigation.PAGES).indexOf(startPage()));
-        start.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
-            String previous=startPage();
-            public void onNothingSelected(AdapterView<?> p){}
-            public void onItemSelected(AdapterView<?> p,View v,int position,long id){
-                String next=BottomNavigation.PAGES[position];if(next.equals(previous))return;
-                Object prior=store.state.opt("startPage");
-                try{store.state.put("startPage",next);store.save();previous=next;}
-                catch(Exception error){
-                    try{if(prior==null)store.state.remove("startPage");else store.state.put("startPage",prior);}catch(JSONException ignored){}
-                    start.setSelection(Arrays.asList(BottomNavigation.PAGES).indexOf(previous));showError(error.getMessage());
-                }
-            }
-        });
-        content.addView(start);
         content.addView(heading("Recomp artwork",18,INK));
         Switch showUnavailable=new Switch(this);showUnavailable.setTag("showUnavailableArtwork");
         showUnavailable.setText("Show recomps with missing or broken artwork");
@@ -497,7 +499,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.10\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.11\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

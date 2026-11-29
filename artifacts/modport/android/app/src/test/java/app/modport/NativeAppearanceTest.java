@@ -89,7 +89,7 @@ public class NativeAppearanceTest {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
     @Test public void navigationKeepsItsSlotsWhileTheHighlightMoves() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         View nav=root.findViewWithTag("mainNavigationBar");LinearLayout slots=root.findViewWithTag("mainNavigation");
         assertEquals(5,slots.getChildCount());assertNull(findText(slots,"Games"));assertNull(findText(slots,"ROMs"));
@@ -162,7 +162,7 @@ public class NativeAppearanceTest {
         emulatorGridShowsIconsAndNamesAndLaunchesWholeTiles();
     }
     @Test public void landscapeScreensRenderRealNativeViews() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         for(String tab:new String[]{"Home","Recomps","Emulators","Downloads","Settings","Library"}) {
             activity.navigate(tab);
             render(activity,tab.toLowerCase(Locale.ROOT)+"-landscape",1920,1080);
@@ -172,7 +172,7 @@ public class NativeAppearanceTest {
     }
     @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
     public void portraitCatalogAndHomeRender() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         for(String tab:new String[]{"Home","Recomps"}) {
             activity.navigate(tab);render(activity,tab.toLowerCase(Locale.ROOT)+"-portrait",822,1782);
         }
@@ -180,7 +180,7 @@ public class NativeAppearanceTest {
     }
     @Test public void savedLightModeRendersAlongsideDefaultDarkMode() throws Exception {
         store.state.put("appearance","light");store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         assertTrue(activity.isLightAppearance());
         for(String tab:new String[]{"Home","Recomps","Emulators","Downloads","Settings"}){
             activity.navigate(tab);render(activity,tab.toLowerCase(Locale.ROOT)+"-light-landscape",1920,1080);
@@ -191,7 +191,7 @@ public class NativeAppearanceTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         List<ImageView> images=new ArrayList<>();findImages(root,images);
-        assertTrue("Expected game artwork and app icons",images.size()>8);
+        assertTrue("Expected large cover images without per-game icon badges",images.size()>=5);
         boolean visibleTile=false;
         for(ImageView image:images) {
             Rect bounds=new Rect();
@@ -219,7 +219,7 @@ public class NativeAppearanceTest {
         activity.navigate("Home");activity.finish();
     }
     @Test public void everyPageIsReachableFromTheRecompBottomNavigation() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         for(String destination:new String[]{"Home","Emulators","Downloads","Settings","Recomps"}){
             View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
             View navigation=root.findViewWithTag("mainNavigation");assertNotNull(navigation);
@@ -241,7 +241,7 @@ public class NativeAppearanceTest {
         verifyScrollChrome(822,1782,"recomps-expanded-portrait","recomps-compact-portrait");
     }
     private void verifyScrollChrome(int width,int height,String expanded,String compact) throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         View root=activity.findViewById(android.R.id.content);layout(root,width,height);
         View header=root.findViewWithTag("recompCollapsibleHeader");
         View navigation=root.findViewWithTag("mainNavigationBar");
@@ -292,8 +292,8 @@ public class NativeAppearanceTest {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
         layout(root,width,height);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,width,height);
     }
-    @Test public void centeredStatusTabsSitAboveAButtonWhoseChoiceDoesNotPersist() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+    @Test public void centeredStatusTabsSitAboveAButtonWhoseChoiceBelongsToThisTask() throws Exception {
+        MainActivity activity=browser();
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         LinearLayout tabs=root.findViewWithTag("recompStatusTabs");
         TextView selector=root.findViewWithTag("recompPlatformSelector");
@@ -314,10 +314,10 @@ public class NativeAppearanceTest {
         selector=activity.findViewById(android.R.id.content).findViewWithTag("recompPlatformSelector");
         assertEquals("Platform: "+wanted+"  ▾",selector.getText().toString());
         assertFalse(context.getSharedPreferences("recomp_browser",0).contains("platform"));
-        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
+        assertTrue(context.getSharedPreferences("recomp_browser",0).contains("sort"));
         activity.navigate("Settings");activity.navigate("Recomps");
         selector=activity.findViewById(android.R.id.content).findViewWithTag("recompPlatformSelector");
-        assertEquals("Platform: All  ▾",selector.getText().toString());activity.finish();
+        assertEquals("Platform: "+wanted+"  ▾",selector.getText().toString());activity.finish();
     }
     @Test public void installedGameTilesKeepTheirAppIconsAndLaunchActions() throws Exception {
         org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());
@@ -349,7 +349,7 @@ public class NativeAppearanceTest {
         activity.finish();
     }
     @Test public void gameDetailsUseAFullWindowAndKeepInstallAndRequirementsVisible() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         View card=findCard(activity.findViewById(android.R.id.content));assertNotNull(card);card.performClick();
         android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertNotNull(details);assertEquals(-1,details.getWindow().getAttributes().width);
@@ -373,13 +373,13 @@ public class NativeAppearanceTest {
     }
     @Test @Config(qualifiers="es-rES-w960dp-h540dp-land-xhdpi")
     public void appResourcesStayEnglishOnASpanishDevice() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         assertEquals("en",activity.getResources().getConfiguration().getLocales().get(0).getLanguage());
         activity.finish();
     }
     @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
     public void portraitDetailsKeepTheCoverBesideTheScrollArea() throws Exception {
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         findCard(activity.findViewById(android.R.id.content)).performClick();
         android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View root=details.getWindow().getDecorView();render(root,"details-portrait",822,1782);
@@ -389,7 +389,7 @@ public class NativeAppearanceTest {
     }
     @Test public void lightLibraryUsesALightBackdropTint() throws Exception {
         store.state.put("appearance","light");store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         View shade=activity.findViewById(android.R.id.content).findViewWithTag("libraryTint");
         assertNotNull(shade);
         int tint=((android.graphics.drawable.ColorDrawable)shade.getBackground()).getColor();
@@ -416,7 +416,7 @@ public class NativeAppearanceTest {
             }
         }
         store.state.put("recomps",records).put("showUnavailableArtwork",true);store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         render(activity,"english-only-catalog",1920,1080);
         View root=activity.findViewById(android.R.id.content);
         for(String[] value:cases)assertNotNull(findText(root,value[2]));
@@ -433,7 +433,7 @@ public class NativeAppearanceTest {
         File target=Artwork.cacheFile(context,url),fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
         assertTrue(fixture.isFile());target.getParentFile().mkdirs();Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
         store.state.put("recomps",new JSONArray().put(original)).put("recompFetchedAt",System.currentTimeMillis());store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         render(activity,"ocarina-n64-library",1920,1080);
         findCard(activity.findViewById(android.R.id.content)).performClick();
         android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
@@ -525,7 +525,7 @@ public class NativeAppearanceTest {
     }
     @Test public void removedInstalledFilterMigratesBackToAll() throws Exception {
         context.getSharedPreferences("recomp_browser",0).edit().putString("status","Installed").commit();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         render(activity,"recomps-without-installed-filter",1920,1080);
         assertFalse(context.getSharedPreferences("recomp_browser",0).contains("status"));
         assertFalse(Arrays.asList(RecompLibrary.STATUSES).contains("Installed"));activity.finish();
@@ -538,7 +538,7 @@ public class NativeAppearanceTest {
         File target=Artwork.cacheFile(context,url),fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
         target.getParentFile().mkdirs();Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
         store.state.put("recomps",new JSONArray().put(black));store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         render(activity,"black-xbox-library",1920,1080);findCard(activity.findViewById(android.R.id.content)).performClick();
         android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
         render(details.getWindow().getDecorView(),"black-xbox-details",1920,1080);details.dismiss();activity.finish();
@@ -548,7 +548,7 @@ public class NativeAppearanceTest {
         JSONObject missing=new JSONObject(entries.getJSONObject(0).toString()).put("id","missing-art#author/game")
                 .put("gameId","missing-art").put("name","Missing artwork test").put("art",new JSONObject());
         entries.put(missing);int total=entries.length();store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        MainActivity activity=browser();
         View root=activity.findViewById(android.R.id.content);render(root,"artwork-hidden-default",1920,1080);
         assertNull(findText(root,"Missing artwork test"));
         JSONObject broken=entries.getJSONObject(0);String title=broken.getString("name"),url=Artwork.source(broken,"cover");
@@ -576,10 +576,37 @@ public class NativeAppearanceTest {
         assertEquals(total,new ModStore(context).recomps().length());assertFalse(new ModStore(context).showUnavailableArtwork());
         activity.finish();
     }
+    private MainActivity browser(){
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        activity.navigate("Recomps");return activity;
+    }
+    @Test public void carouselCardsShowOnlyArtworkThenTheEntireWrappingTitle() throws Exception {
+        MainActivity activity=browser();
+        String name="The Legend of Zelda: Ocarina of Time — Master Quest and the Original Adventure";
+        JSONObject artwork=store.recomps().getJSONObject(0);
+        HorizontalGameShelf shelf=new HorizontalGameShelf(activity,true,java.util.Collections.singletonList(
+                new HorizontalGameShelf.Item("long-title",name,"","Nintendo 64",artwork)),null,item->{});
+        LinearLayout host=activity.column();host.addView(shelf,new LinearLayout.LayoutParams(-1,activity.dpSize(300)));
+        activity.setContentView(host);View root=activity.findViewById(android.R.id.content);
+        layout(root,1920,1080);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,1920,1080);
+        ViewGroup card=(ViewGroup)shelf.findViewHolderForAdapterPosition(0).itemView;
+        assertEquals("Only box art and its title belong on a recomp tile",2,card.getChildCount());
+        assertTrue(card.getChildAt(0) instanceof CoverView);
+        ViewGroup caption=(ViewGroup)card.getChildAt(1);assertEquals(1,caption.getChildCount());
+        TextView title=(TextView)caption.getChildAt(0);assertEquals(name,title.getText().toString());
+        assertNull(title.getEllipsize());assertEquals(Integer.MAX_VALUE,title.getMaxLines());
+        assertTrue("The whole long name must wrap instead of being cut off",title.getLineCount()>2);
+        for(int i=0;i<title.getLineCount();i++)assertEquals(0,title.getLayout().getEllipsisCount(i));
+        int[] artPosition=new int[2],titlePosition=new int[2];
+        card.getChildAt(0).getLocationOnScreen(artPosition);title.getLocationOnScreen(titlePosition);
+        assertTrue(titlePosition[1]>=artPosition[1]+card.getChildAt(0).getHeight());
+        assertTrue("Portrait art must be larger than the former small landscape tiles",card.getChildAt(0).getWidth()>=activity.dpSize(160));
+        activity.finish();
+    }
     private View findCard(View view){
-        if(view.getId()==android.R.id.content&&view.getWidth()==0){
-            android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();layout(view,metrics.widthPixels,metrics.heightPixels);
-            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        if(view.getId()==android.R.id.content){
+            android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();
+            for(int pass=0;pass<2;pass++){layout(view,metrics.widthPixels,metrics.heightPixels);Shadows.shadowOf(Looper.getMainLooper()).idle();}
         }
         if(view.getTag() instanceof String&&view.getTag().toString().startsWith("recomp:")&&view.isClickable())return view;
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
