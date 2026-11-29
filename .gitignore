@@ -59,3 +59,5 @@ Thumbs.db
 /artifacts/modport/android/build/
 /artifacts/modport/android/local.properties
 /artifacts/modport/public/downloads/
+
+.config/
