@@ -33,7 +33,7 @@ public class NativeAppearanceTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
-        store.state.put("catalogVersion",1);
+        store.state.put("catalogVersion",1).put("startPage","Recomps");
         File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
         JSONArray entries=new JSONArray();
         if(snapshot.isFile()) {
@@ -92,16 +92,16 @@ public class NativeAppearanceTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         View nav=root.findViewWithTag("mainNavigationBar");LinearLayout slots=root.findViewWithTag("mainNavigation");
-        assertEquals(6,slots.getChildCount());assertNull(findText(slots,"Games"));
+        assertEquals(5,slots.getChildCount());assertNull(findText(slots,"Games"));assertNull(findText(slots,"ROMs"));
         int[] before=new int[2];nav.getLocationOnScreen(before);
-        int[] lefts=new int[6];for(int i=0;i<6;i++)lefts[i]=slots.getChildAt(i).getLeft();
+        int[] lefts=new int[5];for(int i=0;i<5;i++)lefts[i]=slots.getChildAt(i).getLeft();
         float old=nav.findViewWithTag("navigationHighlight").getTranslationX();
         findText(slots,"Settings").performClick();
         root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         assertSame(nav,root.findViewWithTag("mainNavigationBar"));
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300));
         int[] after=new int[2];nav.getLocationOnScreen(after);assertArrayEquals(before,after);
-        for(int i=0;i<6;i++)assertEquals(lefts[i],slots.getChildAt(i).getLeft());
+        for(int i=0;i<5;i++)assertEquals(lefts[i],slots.getChildAt(i).getLeft());
         assertTrue(nav.findViewWithTag("navigationHighlight").getTranslationX()>old);
         activity.navigate("Recomps");layout(activity.findViewById(android.R.id.content),1920,1080);
         View search=findDescription(activity.findViewById(android.R.id.content),"Search"),refresh=findDescription(activity.findViewById(android.R.id.content),"Refresh catalog");
@@ -123,60 +123,47 @@ public class NativeAppearanceTest {
         assertNotNull(findText(card,"Open"));assertNull(findText(card,"Install"));assertNull(findText(card,"Installer opened"));
         assertNotNull(findText(card,"Remove APK"));activity.finish();
     }
-    @Test public void romsUseArtworkTilesAndTapOpensTheEmulatorChooser() throws Exception {
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));Assume.assumeTrue(snapshot.isFile());
-        JSONArray all=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8")),roms=new JSONArray();
-        String[] ids={"black-android","soh","2ship2harkinian","paper-cut","emerald-recomp","fire-emblem-ss-recomp"};
-        for(String id:ids)for(int i=0;i<all.length();i++){
-            JSONObject game=all.getJSONObject(i);if(!id.equals(game.optString("gameId")))continue;
-            String uri="content://app.modport.test/tree/root/document/root%2F"+id+".rom";
-            String platform=game.optString("platformId"),extension="gba".equals(platform)?".gba":"xbox".equals(platform)?".iso":"gamecube".equals(platform)?".gcm":".n64";
-            JSONObject rom=new JSONObject().put("uri",uri).put("name",game.getString("name")+extension).put("path",game.getString("platform")+"/"+id+extension).put("system",game.getString("platform"));
-            File image=Artwork.cacheFile(context,Artwork.source(game,"cover"));
-            File fixture=new File(new File(snapshot.getParentFile(),"artwork-fixtures"),image.getName());
-            assertTrue(fixture.isFile());File target=RomArtwork.localFile(context,uri);target.getParentFile().mkdirs();
-            if("black-android".equals(id)){
-                RomArtwork.importCover(context,uri,android.net.Uri.fromFile(fixture));assertTrue(target.length()>0);
-                assertEquals(target,RomArtwork.localFile(context,uri.replace("/tree/root/","/tree/root%2Fgames/")));
-            }else Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
-            roms.put(rom);break;
+    @Test public void emulatorGridShowsIconsAndNamesAndLaunchesWholeTiles() throws Exception {
+        org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());
+        for(int i=0;i<6;i++){
+            String pkg="test.emulator"+i;
+            android.content.pm.PackageInfo info=new android.content.pm.PackageInfo();info.packageName=pkg;
+            info.applicationInfo=new android.content.pm.ApplicationInfo();info.applicationInfo.packageName=pkg;
+            info.applicationInfo.nonLocalizedLabel="Emulator "+(i+1);info.applicationInfo.enabled=true;pm.installPackage(info);
+            pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_modport));
+            android.content.pm.ResolveInfo resolve=new android.content.pm.ResolveInfo();resolve.isDefault=true;
+            resolve.activityInfo=new android.content.pm.ActivityInfo();resolve.activityInfo.packageName=pkg;resolve.activityInfo.name=pkg+".Main";
+            resolve.activityInfo.applicationInfo=info.applicationInfo;resolve.activityInfo.enabled=true;resolve.activityInfo.exported=true;
+            android.content.Intent launch=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+            pm.addResolveInfoForIntent(launch,resolve);pm.addResolveInfoForIntent(new android.content.Intent(launch).setPackage(pkg),resolve);
+            store.emulators().put(pkg);
         }
-        assertEquals(6,roms.length());
-        store.romRoots().put(new JSONObject().put("uri","content://app.modport.test/tree/root").put("label","Test ROMs").put("roms",roms));
-        android.content.pm.PackageInfo emulator=new android.content.pm.PackageInfo();emulator.packageName="test.emulator";
-        emulator.applicationInfo=new android.content.pm.ApplicationInfo();emulator.applicationInfo.packageName=emulator.packageName;
-        emulator.applicationInfo.nonLocalizedLabel="Fixture emulator";emulator.applicationInfo.enabled=true;
-        org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());pm.installPackage(emulator);
-        android.content.pm.ResolveInfo resolve=new android.content.pm.ResolveInfo();resolve.isDefault=true;resolve.activityInfo=new android.content.pm.ActivityInfo();
-        resolve.activityInfo.packageName=emulator.packageName;resolve.activityInfo.name="test.emulator.Main";resolve.activityInfo.applicationInfo=emulator.applicationInfo;
-        resolve.activityInfo.enabled=true;resolve.activityInfo.exported=true;
-        pm.addResolveInfoForIntent(new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER),resolve);
-        store.emulators().put(emulator.packageName);store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("ROMs");finishLocalCovers();
+        store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Emulators");
         boolean portrait=context.getResources().getConfiguration().screenWidthDp<600;
-        render(activity,portrait?"rom-artwork-grid-portrait":"rom-artwork-grid",portrait?822:1920,portrait?1782:1080);View root=activity.findViewById(android.R.id.content);
-        LinearLayout grid=root.findViewWithTag("romGrid");assertNotNull(grid);assertNull(findText(root,"Open with emulator"));
-        View first=grid.findViewWithTag("rom:"+roms.getJSONObject(0).getString("uri"));assertNotNull(first);
-        View second=grid.findViewWithTag("rom:"+roms.getJSONObject(1).getString("uri"));
+        render(activity,portrait?"emulator-grid-portrait":"emulator-grid",portrait?822:1920,portrait?1782:1080);View root=activity.findViewById(android.R.id.content);
+        LinearLayout grid=root.findViewWithTag("emulatorGrid");assertNotNull(grid);
+        assertNull(findText(root,"Open"));assertNull(findText(root,"Remove shortcut"));assertNull(findText(root,"ROM collection"));
+        View first=grid.findViewWithTag("emulator:test.emulator0");assertNotNull(first);
+        View second=grid.findViewWithTag("emulator:test.emulator1");
         assertEquals(first.getTop(),second.getTop());assertTrue(second.getLeft()>first.getLeft());
-        ArrayList<ImageView> images=new ArrayList<>();findImages(grid,images);int covers=0;
-        for(ImageView image:images)if(image instanceof CoverView&&image.getDrawable() instanceof android.graphics.drawable.BitmapDrawable)covers++;
-        assertEquals(6,covers);
-        assertTrue(first.performClick());
-        android.app.AlertDialog choose=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNotNull(choose);assertEquals(2,choose.getListView().getAdapter().getCount());choose.dismiss();
+        ArrayList<ImageView> images=new ArrayList<>();findImages(grid,images);assertEquals(6,images.size());
+        for(ImageView image:images)assertNotNull(image.getDrawable());
+        assertTrue(first.isFocusable());assertTrue(first.performClick());
+        android.content.Intent launched=Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(launched);assertEquals("test.emulator0",launched.getComponent().getPackageName());
         assertTrue(first.performLongClick());
-        android.content.Intent pick=Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
-        assertEquals(android.content.Intent.ACTION_OPEN_DOCUMENT,pick.getAction());assertEquals("image/*",pick.getType());
+        android.app.AlertDialog options=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertEquals("Remove shortcut",options.getListView().getAdapter().getItem(0));options.dismiss();
         activity.finish();
     }
     @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
-    public void portraitRomGridRetainsArtworkAndEmulatorSelection() throws Exception {
-        romsUseArtworkTilesAndTapOpensTheEmulatorChooser();
+    public void portraitEmulatorsRetainIconsAndLaunchSelection() throws Exception {
+        emulatorGridShowsIconsAndNamesAndLaunchesWholeTiles();
     }
     @Test public void landscapeScreensRenderRealNativeViews() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
-        for(String tab:new String[]{"Home","Recomps","ROMs","Emulators","Downloads","Settings","Library"}) {
+        for(String tab:new String[]{"Home","Recomps","Emulators","Downloads","Settings","Library"}) {
             activity.navigate(tab);
             render(activity,tab.toLowerCase(Locale.ROOT)+"-landscape",1920,1080);
             assertNotNull(findText(activity.findViewById(android.R.id.content),"STATIX"));
@@ -233,7 +220,7 @@ public class NativeAppearanceTest {
     }
     @Test public void everyPageIsReachableFromTheRecompBottomNavigation() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
-        for(String destination:new String[]{"Home","ROMs","Emulators","Downloads","Settings","Recomps"}){
+        for(String destination:new String[]{"Home","Emulators","Downloads","Settings","Recomps"}){
             View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
             View navigation=root.findViewWithTag("mainNavigation");assertNotNull(navigation);
             TextView button=findText(navigation,destination);assertNotNull(button);
@@ -260,19 +247,22 @@ public class NativeAppearanceTest {
         View navigation=root.findViewWithTag("mainNavigationBar");
         View viewport=root.findViewWithTag("recompViewport");
         View toggle=root.findViewWithTag("recompChromeToggle");
-        ScrollView scroll=root.findViewWithTag("recompGridScroll");
+        HorizontalGameShelf scroll=root.findViewWithTag("recompShelf");
         assertNotNull(scroll);int originalHeight=viewport.getHeight();
         render(root,expanded,width,height);
-        scroll.scrollTo(0,activity.dpSize(100));settleChrome(root,width,height);
+        scroll.smoothScrollBy(activity.dpSize(100),0);settleChrome(root,width,height);
+        assertEquals(View.VISIBLE,header.getVisibility());assertEquals(View.VISIBLE,navigation.getVisibility());
+        assertEquals(originalHeight,viewport.getHeight());
+        toggle.performClick();settleChrome(root,width,height);
         assertEquals(View.GONE,header.getVisibility());assertEquals(View.GONE,navigation.getVisibility());
         assertTrue(toggle.isShown());assertTrue(root.findViewWithTag("recompPlatformSelector").isShown());
         assertTrue("Collapsing chrome must actually enlarge the grid",viewport.getHeight()-originalHeight>=activity.dpSize(100));
         System.out.println("Recomp viewport "+width+"x"+height+": "+originalHeight+" -> "+viewport.getHeight()+" pixels.");
         render(root,compact,width,height);
         // Even at the bottom, layout clamping must not count as scrolling back up.
-        scroll.scrollTo(0,scroll.getChildAt(0).getHeight());settleChrome(root,width,height);
+        scroll.smoothScrollBy(activity.dpSize(100),0);settleChrome(root,width,height);
         assertEquals(View.GONE,header.getVisibility());
-        scroll.scrollTo(0,Math.max(0,scroll.getScrollY()-activity.dpSize(50)));settleChrome(root,width,height);
+        toggle.performClick();settleChrome(root,width,height);
         assertEquals(View.VISIBLE,header.getVisibility());assertEquals(View.VISIBLE,navigation.getVisibility());
         assertEquals(originalHeight,viewport.getHeight());
         // The always-visible button, Back and the controller's Start key prevent a hidden-navigation trap.
@@ -302,7 +292,7 @@ public class NativeAppearanceTest {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
         layout(root,width,height);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,width,height);
     }
-    @Test public void centeredStatusTabsSitAboveAPersistentPlatformDropdown() throws Exception {
+    @Test public void centeredStatusTabsSitAboveAButtonWhoseChoiceDoesNotPersist() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         LinearLayout tabs=root.findViewWithTag("recompStatusTabs");
@@ -313,7 +303,7 @@ public class NativeAppearanceTest {
         assertTrue(subtitlePosition[1]>=position[1]+tabs.getHeight());
         int contentCenter=position[0]+(tabs.getChildAt(0).getLeft()+tabs.getChildAt(tabs.getChildCount()-1).getRight())/2;
         assertEquals(960,contentCenter,20);
-        assertTrue(selector.isFocusable());assertTrue(selector.getText().toString().startsWith("All"));
+        assertTrue(selector instanceof Button);assertTrue(selector.isFocusable());assertEquals("Platform: All  ▾",selector.getText().toString());
         selector.performClick();
         android.app.AlertDialog dialog=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
         ListView choices=dialog.getListView();String wanted=store.recomps().getJSONObject(0).getString("platform");
@@ -321,11 +311,13 @@ public class NativeAppearanceTest {
         for(int i=0;i<choices.getAdapter().getCount();i++)
             if(wanted.equals(choices.getAdapter().getItem(i).toString()))selected=i;
         assertTrue(selected>=0);choices.performItemClick(null,selected,selected);
-        assertEquals(wanted,context.getSharedPreferences("recomp_browser",0).getString("platform",""));
-        assertEquals("Name A–Z",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
+        selector=activity.findViewById(android.R.id.content).findViewWithTag("recompPlatformSelector");
+        assertEquals("Platform: "+wanted+"  ▾",selector.getText().toString());
+        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("platform"));
+        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
         activity.navigate("Settings");activity.navigate("Recomps");
         selector=activity.findViewById(android.R.id.content).findViewWithTag("recompPlatformSelector");
-        assertTrue(selector.getText().toString().startsWith(wanted));activity.finish();
+        assertEquals("Platform: All  ▾",selector.getText().toString());activity.finish();
     }
     @Test public void installedGameTilesKeepTheirAppIconsAndLaunchActions() throws Exception {
         org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());
@@ -525,7 +517,7 @@ public class NativeAppearanceTest {
         assertNull(findText(root,"Jump back in"));assertNull(findText(root,"Catalog"));
         findText(root,"Customize dashboard").performClick();
         android.app.AlertDialog dialog=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        ListAdapter choices=dialog.getListView().getAdapter();assertEquals(4,choices.getCount());
+        ListAdapter choices=dialog.getListView().getAdapter();assertEquals(3,choices.getCount());
         for(int i=0;i<choices.getCount();i++){
             assertFalse(choices.getItem(i).toString().equals("Catalog"));assertFalse(choices.getItem(i).toString().equals("Quick actions"));
         }
@@ -535,7 +527,7 @@ public class NativeAppearanceTest {
         context.getSharedPreferences("recomp_browser",0).edit().putString("status","Installed").commit();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         render(activity,"recomps-without-installed-filter",1920,1080);
-        assertEquals("All",context.getSharedPreferences("recomp_browser",0).getString("status",""));
+        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("status"));
         assertFalse(Arrays.asList(RecompLibrary.STATUSES).contains("Installed"));activity.finish();
     }
     @Test public void blackUsesItsOriginalXboxCover() throws Exception {
@@ -569,6 +561,10 @@ public class NativeAppearanceTest {
         Switch control=root.findViewWithTag("showUnavailableArtwork");assertNotNull(control);assertFalse(control.isChecked());
         control.setChecked(true);assertTrue(new ModStore(context).showUnavailableArtwork());
         activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        HorizontalGameShelf revealed=root.findViewWithTag("recompShelf");
+        assertNotNull(revealed);int missingPosition=revealed.positionOf("missing-art");assertTrue(missingPosition>=0);
+        revealed.scrollToPosition(missingPosition);layout(root,1920,1080);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,1920,1080);
         assertNotNull(findText(root,"Missing artwork test"));
         activity.navigate("Settings");root=activity.findViewById(android.R.id.content);
         layout(root,1920,1080);View artworkSwitch=root.findViewWithTag("showUnavailableArtwork");
@@ -581,7 +577,11 @@ public class NativeAppearanceTest {
         activity.finish();
     }
     private View findCard(View view){
-        if(view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;
+        if(view.getId()==android.R.id.content&&view.getWidth()==0){
+            android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();layout(view,metrics.widthPixels,metrics.heightPixels);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        if(view.getTag() instanceof String&&view.getTag().toString().startsWith("recomp:")&&view.isClickable())return view;
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
             View card=findCard(((ViewGroup)view).getChildAt(i));if(card!=null)return card;
         }

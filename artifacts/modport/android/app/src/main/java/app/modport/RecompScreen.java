@@ -27,16 +27,19 @@ final class RecompScreen {
     private EditText searchField;
     private String query="",platform="All platforms",type="All types",compatibility="All builds",
             sort="Recently updated",status="All",selectedGame="";
-    private int limit=48;
+    private HorizontalGameShelf shelf;
+    private TextView selectionLabel,inventoryLabel;
     private Set<String> favorites=new HashSet<>(),installedPackages=new HashSet<>();
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable artworkChanged=this::refreshArtworkVisibility;
     private void refreshArtworkVisibility(){
         if(resultsHost==null||!resultsHost.isAttachedToWindow()||store.showUnavailableArtwork())return;
-        View old=resultsHost.findViewWithTag("recompGridScroll");int y=old==null?0:old.getScrollY();
-        fill(false);drawStatusChips(screenWidthDp()>=760);
-        View replacement=resultsHost.findViewWithTag("recompGridScroll");
-        if(replacement!=null)replacement.post(()->replacement.scrollTo(0,y));
+        if(shelf!=null){
+            List<RecompLibrary.Game> games=selectGames();
+            if(games.isEmpty())fill(false);
+            else{shelf.replace(shelfItems(games));updateInventory(games.size());}
+        }else fill(false);
+        drawStatusChips(screenWidthDp()>=760);
     }
     private final Runnable poll=new Runnable(){public void run(){if(!ui.isWorking())fillDownloads();handler.postDelayed(this,2000);}};
 
@@ -131,7 +134,7 @@ final class RecompScreen {
         searchField.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){
-                query=s.toString();limit=48;persist("query",query);
+                query=s.toString();
                 if(!query.isEmpty())searchControls.setVisibility(View.VISIBLE);
                 fill();
             }
@@ -189,23 +192,25 @@ final class RecompScreen {
         if(statusRow==null)return;statusRow.removeAllViews();
         for(String value:RecompLibrary.STATUSES) {
             chip(statusRow,value+"  "+countFor(value),value.equals(status),()->{
-                status=value;persist("status",value);limit=48;drawStatusChips(landscape);fill();
+                status=value;drawStatusChips(landscape);fill();
             });
         }
     }
     private void drawPlatformChips() {
         if(platformRow==null)return;platformRow.removeAllViews();
         String label="All platforms".equals(platform)?"All":platform;
-        TextView subtitle=ui.heading(label+"  ▾",22,MainActivity.INK);
+        Button subtitle=ui.button("Platform: "+label+"  ▾",false,this::showPlatforms);subtitle.setTextSize(18);
         subtitle.setTag("recompPlatformSelector");subtitle.setContentDescription("Select platform: "+label);
         subtitle.setGravity(Gravity.CENTER);subtitle.setMinHeight(ui.dpSize(48));
         subtitle.setSingleLine(true);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         subtitle.setMaxWidth(ui.dpSize(Math.max(120,screenWidthDp()-140)));
         subtitle.setPadding(ui.dpSize(18),0,ui.dpSize(18),0);
         subtitle.setFocusable(true);subtitle.setClickable(true);
-        subtitle.setOnClickListener(v->showPlatforms());
+        subtitle.setMinWidth(ui.dpSize(196));
+        GradientDrawable plate=ui.rounded(MainActivity.SURFACE,11);plate.setStroke(ui.dpSize(1),MainActivity.LINE);subtitle.setBackground(plate);
         subtitle.setOnFocusChangeListener((v,focused)->{
-            subtitle.setBackground(focused?ui.rounded(MainActivity.SURFACE,12):null);
+            GradientDrawable bg=ui.rounded(MainActivity.SURFACE,11);
+            bg.setStroke(ui.dpSize(focused?2:1),focused?MainActivity.ORANGE:MainActivity.LINE);subtitle.setBackground(bg);
             if(focused&&chrome!=null)chrome.showFromFocus();
         });
         platformRow.addView(subtitle,new LinearLayout.LayoutParams(-2,-2));
@@ -214,7 +219,7 @@ final class RecompScreen {
         chrome.show();
         List<String> values=new ArrayList<>();values.add("All");values.addAll(platformCounts().keySet());
         chooseValue("Platform",values,"All platforms".equals(platform)?"All":platform,value->{
-            platform="All".equals(value)?"All platforms":value;limit=48;persist("platform",platform);
+            platform="All".equals(value)?"All platforms":value;
             drawPlatformChips();drawStatusChips(screenWidthDp()>=760);fill();
         });
     }
@@ -234,7 +239,7 @@ final class RecompScreen {
         fill(true);
     }
     private void fill(boolean revealControls) {
-        if(results==null)return;if(revealControls)chrome.show();results.removeAllViews();
+        if(results==null)return;if(revealControls)chrome.show();results.removeAllViews();shelf=null;inventoryLabel=null;
         List<RecompLibrary.Game> games=selectGames();
         if(games.isEmpty()) {
             if(backdrop!=null)backdrop.setImageDrawable(null);
@@ -245,107 +250,36 @@ final class RecompScreen {
             return;
         }
         RecompLibrary.Game selected=findSelected(games);if(selected==null)selected=games.get(0);
-        selectedGame=selected.id;persist("selectedGame",selectedGame);setBackdrop(selected);
-        int width=screenWidthDp();
-        if(width>=760)renderLandscape(games,width,selected);
-        else renderPortrait(games,width);
+        selectedGame=selected.id;setBackdrop(selected);
+        renderShelf(games,selected);
+    }
+    private List<HorizontalGameShelf.Item> shelfItems(List<RecompLibrary.Game> games){
+        List<HorizontalGameShelf.Item> items=new ArrayList<>();
+        for(RecompLibrary.Game game:games)items.add(new HorizontalGameShelf.Item(game.id,game.name,game.entry.optString("package"),
+                game.entry.optString("platform")+(RecompLibrary.installed(game,installedPackages)?" · Installed":""),game.entry));
+        return items;
+    }
+    private void renderShelf(List<RecompLibrary.Game> games,RecompLibrary.Game selected){
+        selectionLabel=ui.heading(selected.name,19,MainActivity.INK);selectionLabel.setSingleLine(true);
+        selectionLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);results.addView(selectionLabel);
+        shelf=new HorizontalGameShelf(ui,true,shelfItems(games),item->{
+            selectedGame=item.id;selectionLabel.setText(item.name);
+            for(RecompLibrary.Game game:games)if(game.id.equals(item.id)){setBackdrop(game);break;}
+        },item->{
+            selectedGame=item.id;
+            for(RecompLibrary.Game game:games)if(game.id.equals(item.id)){details(game);break;}
+        });
+        shelf.setTag("recompShelf");results.addView(shelf,new LinearLayout.LayoutParams(-1,0,1));
+        inventoryLabel=ui.text("",11,MainActivity.MUTED);inventoryLabel.setTag("recompInventory");
+        results.addView(inventoryLabel);updateInventory(games.size());
+    }
+    private void updateInventory(int matches){
+        if(inventoryLabel==null)return;
+        inventoryLabel.setText(matches+" matching games · "+gameCount()+" in catalog");
     }
     private RecompLibrary.Game findSelected(List<RecompLibrary.Game> games) {
         for(RecompLibrary.Game game:games)if(game.id.equals(selectedGame))return game;
         return null;
-    }
-    private void renderLandscape(List<RecompLibrary.Game> games,int width,RecompLibrary.Game selected) {
-        LinearLayout row=ui.row();row.setGravity(Gravity.TOP);
-        LinearLayout preview=ui.column();preview.setPadding(ui.dpSize(12),ui.dpSize(12),ui.dpSize(12),ui.dpSize(13));
-        preview.setBackground(ui.rounded(ui.isLightAppearance()?MainActivity.SURFACE:Color.argb(220,10,14,23),18));
-        int previewWidth=Math.max(260,Math.min(360,width/3));
-        LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(ui.dpSize(previewWidth),-2);
-        pp.setMargins(0,ui.dpSize(3),ui.dpSize(16),0);row.addView(preview,pp);
-        renderPreview(preview,selected);
-
-        ScrollView gridScroll=new ScrollView(ui);gridScroll.setFillViewport(false);
-        chrome.follow(gridScroll);
-        gridScroll.setVerticalScrollBarEnabled(false);
-        LinearLayout gridContent=ui.column();gridContent.setPadding(0,ui.dpSize(2),0,ui.dpSize(10));
-        gridScroll.addView(gridContent);
-        row.addView(gridScroll,new LinearLayout.LayoutParams(0,-1,1));
-        results.addView(row,new LinearLayout.LayoutParams(-1,-1));
-        addGameGrid(gridContent,games,width>=1100?5:width>=900?4:3,width-previewWidth-48);
-        addGridFooter(gridContent,games.size());
-    }
-    private void renderPortrait(List<RecompLibrary.Game> games,int width) {
-        ScrollView scroll=new ScrollView(ui);scroll.setFillViewport(false);
-        chrome.follow(scroll);
-        LinearLayout content=ui.column();content.setPadding(0,ui.dpSize(3),0,ui.dpSize(12));
-        scroll.addView(content);results.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
-        addGameGrid(content,games,width<600?2:width<700?3:4,width);addGridFooter(content,games.size());
-    }
-    private void addGameGrid(LinearLayout parent,List<RecompLibrary.Game> games,int columns,int width) {
-        int tileWidth=Math.max(90,(width-((columns-1)*8))/columns);
-        int coverHeight=Math.round(tileWidth*1.5f);
-        int shown=Math.min(games.size(),limit);LinearLayout row=null;
-        for(int i=0;i<shown;i++) {
-            if(i%columns==0){row=ui.row();row.setGravity(Gravity.TOP);parent.addView(row);}
-            RecompLibrary.Game game=games.get(i);
-            LinearLayout tile=ui.column();tile.setPadding(ui.dpSize(3),ui.dpSize(4),ui.dpSize(3),ui.dpSize(4));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);
-            lp.setMargins(0,ui.dpSize(3),ui.dpSize(8),ui.dpSize(6));row.addView(tile,lp);
-            ImageView cover=new CoverView(ui);
-            tile.addView(cover,new LinearLayout.LayoutParams(-1,ui.dpSize(coverHeight)));
-            Artwork.bind(cover,game.entry,"cover");
-            LinearLayout identity=AppIcons.row(ui,game.name,game.entry.optString("package"),14,MainActivity.INK);
-            TextView name=(TextView)identity.getChildAt(1);name.setMaxLines(1);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(identity);
-            TextView sub=ui.text(game.entry.optString("platform"),11,MainActivity.MUTED);
-            sub.setSingleLine(true);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(sub);
-            if(RecompLibrary.installed(game,installedPackages))tile.addView(ui.text("Installed",10,MainActivity.ORANGE));
-            tile.setFocusable(true);tile.setClickable(true);
-            String currentStatus=RecompBrowse.compatibility(game.entry,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
-            tile.setContentDescription(game.name+", "+game.entry.optString("platform")+", "+currentStatus+", details and download");
-            tile.setOnClickListener(v->{selectedGame=game.id;persist("selectedGame",selectedGame);details(game);});
-            tile.setOnFocusChangeListener((v,focus)->{
-                GradientDrawable bg=ui.rounded(focus?MainActivity.SURFACE:MainActivity.PAPER,12);
-                if(focus)bg.setStroke(ui.dpSize(2),MainActivity.ORANGE);v.setBackground(bg);
-                if(focus&&screenWidthDp()>=760) {
-                    selectedGame=game.id;persist("selectedGame",selectedGame);
-                    renderPreviewInResults(game);
-                }
-            });
-        }
-    }
-    private void addGridFooter(LinearLayout parent,int total) {
-        int shown=Math.min(total,limit);
-        Set<String> catalogIds=new HashSet<>();for(int i=0;i<store.recomps().length();i++)catalogIds.add(RecompLibrary.key(store.recomps().optJSONObject(i)));
-        TextView count=ui.text(shown+" shown · "+total+" match filters & artwork · "+catalogIds.size()+" in catalog",11,MainActivity.MUTED);
-        count.setPadding(ui.dpSize(4),ui.dpSize(8),0,ui.dpSize(6));parent.addView(count);
-        if(total>shown)parent.addView(smallButton("Show more",()->{limit+=48;fill();}));
-    }
-    private void renderPreviewInResults(RecompLibrary.Game game) {
-        if(results==null||!(results.getChildAt(0) instanceof LinearLayout))return;
-        LinearLayout row=(LinearLayout)results.getChildAt(0);
-        if(row.getChildCount()==0||!(row.getChildAt(0) instanceof LinearLayout))return;
-        LinearLayout preview=(LinearLayout)row.getChildAt(0);
-        preview.removeAllViews();renderPreview(preview,game);setBackdrop(game);
-    }
-    private void renderPreview(LinearLayout box,RecompLibrary.Game game) {
-        String logoSource=Artwork.source(game.entry,"logo");
-        if(!logoSource.isEmpty()) {
-            ImageView logo=new ImageView(ui);logo.setScaleType(ImageView.ScaleType.FIT_START);
-            if(ui.isLightAppearance()){logo.setBackground(ui.rounded(MainActivity.NAVY,10));logo.setPadding(ui.dpSize(6),ui.dpSize(6),ui.dpSize(6),ui.dpSize(6));}
-            box.addView(logo,new LinearLayout.LayoutParams(-1,ui.dpSize(74)));Artwork.bind(logo,game.entry,"logo");
-        }
-        box.addView(AppIcons.row(ui,game.name,game.entry.optString("package"),23,MainActivity.INK));
-        LinearLayout tags=ui.row();tags.setPadding(0,ui.dpSize(5),0,ui.dpSize(5));box.addView(tags);
-        tag(tags,game.entry.optString("platform"));tag(tags,game.entry.optString("type"));
-        TextView desc=ui.text(game.entry.optString("description",""),13,MainActivity.MUTED);
-        desc.setMaxLines(5);desc.setEllipsize(android.text.TextUtils.TruncateAt.END);box.addView(desc);
-        box.setFocusable(true);box.setClickable(true);box.setContentDescription("Open selected game");
-        box.setOnClickListener(v->details(game));
-        box.setOnFocusChangeListener((v,focused)->{
-            GradientDrawable background=ui.rounded(ui.isLightAppearance()?MainActivity.SURFACE:Color.argb(220,10,14,23),18);
-            if(focused)background.setStroke(ui.dpSize(2),MainActivity.ORANGE);
-            box.setBackground(background);
-        });
     }
     private void setBackdrop(RecompLibrary.Game game) {
         if(backdrop==null)return;
@@ -376,9 +310,9 @@ final class RecompScreen {
     private void showFilters() {
         String[] choices={"Build type · "+type,"Device requirements · "+compatibility,"Sort · "+sort,"Reset filters"};
         new AlertDialog.Builder(ui).setTitle("Search & filters").setItems(choices,(d,w)->{
-            if(w==0)chooseValue("Build type",availableTypes(),type,value->{type=value;persist("type",type);updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
-            else if(w==1)chooseValue("Device requirements",Arrays.asList(RecompBrowse.COMPATIBILITY),compatibility,value->{compatibility=value;persist("compatibility",value);updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
-            else if(w==2)chooseValue("Sort games",Arrays.asList(RecompBrowse.SORTS),sort,value->{sort=value;persist("sort",value);updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
+            if(w==0)chooseValue("Build type",availableTypes(),type,value->{type=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
+            else if(w==1)chooseValue("Device requirements",Arrays.asList(RecompBrowse.COMPATIBILITY),compatibility,value->{compatibility=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
+            else if(w==2)chooseValue("Sort games",Arrays.asList(RecompBrowse.SORTS),sort,value->{sort=value;updateFilterLabel();drawStatusChips(screenWidthDp()>=760);fill();});
             else reset();
         }).setNegativeButton("Close",null).show();
     }
@@ -404,10 +338,7 @@ final class RecompScreen {
     }
     private void reset() {
         query="";platform="All platforms";type="All types";compatibility="All builds";
-        sort="Recently updated";status="All";limit=48;
-        ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
-                .putString("query",query).putString("platform",platform).putString("type",type)
-                .putString("compatibility",compatibility).putString("sort",sort).putString("status",status).apply();
+        sort="Recently updated";status="All";
         if(searchField!=null){searchField.setText("");searchControls.setVisibility(View.GONE);}
         updateFilterLabel();drawStatusChips(screenWidthDp()>=760);drawPlatformChips();fill();
     }
@@ -441,14 +372,9 @@ final class RecompScreen {
     }
     private void restorePreferences() {
         SharedPreferences p=ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
-        query=p.getString("query","");platform=p.getString("platform","All platforms");
-        type=p.getString("type","All types");compatibility=p.getString("compatibility","All builds");
-        sort=p.getString("sort","Recently updated");status=p.getString("status","All");
-        if(!"All platforms".equals(platform)){
-            String normalized=CatalogMerge.platformLabel(CatalogMerge.platform(platform));
-            if(!"Other".equals(normalized)&&!normalized.equals(platform)){platform=normalized;p.edit().putString("platform",platform).apply();}
-        }
-        selectedGame=p.getString("selectedGame","");
+        // Old browser choices are not defaults. Only deliberate favorites survive visits.
+        p.edit().remove("query").remove("platform").remove("type").remove("compatibility")
+                .remove("sort").remove("status").remove("selectedGame").apply();
         favorites=new HashSet<>(p.getStringSet("favorites",Collections.emptySet()));
         JSONObject aliases=store.state.optJSONObject("recompAliases");
         if(aliases!=null){
@@ -456,13 +382,7 @@ final class RecompScreen {
             if(!canonical.equals(favorites)){favorites=canonical;p.edit().putStringSet("favorites",favorites).apply();}
             selectedGame=aliases.optString(selectedGame,selectedGame);
         }
-        if(!Arrays.asList(RecompBrowse.SORTS).contains(sort))sort="Recently updated";
-        if(!Arrays.asList(RecompBrowse.COMPATIBILITY).contains(compatibility))compatibility="All builds";
-        if(!Arrays.asList(RecompLibrary.STATUSES).contains(status)){
-            status="All";p.edit().putString("status","All").apply();
-        }
     }
-    private void persist(String key,String value){ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(key,value).apply();}
     private Button smallButton(String title,Runnable action) {
         Button b=ui.button(title,false,action);b.setTextSize(12);b.setMinHeight(ui.dpSize(36));return b;
     }

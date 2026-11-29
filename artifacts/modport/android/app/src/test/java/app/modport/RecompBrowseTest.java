@@ -25,7 +25,7 @@ public class RecompBrowseTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
-        store.state.put("catalogVersion",1);
+        store.state.put("catalogVersion",1).put("startPage","Recomps");store.save();
         // These sorting/build fixtures intentionally have no registered artwork.
         store.state.put("showUnavailableArtwork",true);
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",ARM);
@@ -127,7 +127,7 @@ public class RecompBrowseTest {
         JSONObject result=RecompCatalog.parse(raw.toString()).getJSONObject(0);
         assertEquals(-1,result.getDouble("rating"),0);assertEquals(0,result.getInt("ratingCount"));
     }
-    @Test public void nativeControlsSortBeyondFirstPageAndRestoreAndResetPreferences() throws Exception {
+    @Test public void nativeControlsSortAllGamesButDoNotRestoreTransientChoices() throws Exception {
         JSONArray entries=new JSONArray();for(int i=1;i<=61;i++)entries.put(entry("Game "+i,i));
         store.state.put("recomps",entries);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
@@ -138,11 +138,12 @@ public class RecompBrowseTest {
         findDescription(root,"Search").performClick();
         EditText search=findSearch(root);assertTrue(search.isShown());search.setText("Game 61");idle(root);assertEquals(1,cards(root).size());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
-        assertEquals("Game 61",findSearch(root).getText().toString());
-        assertEquals("Most downloaded",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
+        assertEquals("",findSearch(root).getText().toString());
+        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
         findText(root,"Reset").performClick();idle(root);
         assertEquals("",findSearch(root).getText().toString());
-        assertEquals("Recently updated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));assertEquals(48,cards(root).size());
+        assertFalse(context.getSharedPreferences("recomp_browser",0).contains("sort"));
+        assertEquals(61,((HorizontalGameShelf)root.findViewWithTag("recompShelf")).itemCount());assertTrue(cards(root).size()<20);
         activity.finish();
     }
     @Test public void nativeChooserRemainsReadableInLightModeAndOffersAllSorts() throws Exception {
@@ -194,7 +195,9 @@ public class RecompBrowseTest {
         assertTrue(allText(page).contains("99"));details.dismiss();
         findDescriptionPrefix(root,"Favorites").performClick();idle(root);assertEquals(1,cards(root).size());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
-        assertEquals(1,cards(root).size());assertTrue(cards(root).get(0).getContentDescription().toString().startsWith("Zelda,"));
+        assertEquals(2,cards(root).size());
+        findDescriptionPrefix(root,"Favorites").performClick();idle(root);assertEquals(1,cards(root).size());
+        assertTrue(cards(root).get(0).getContentDescription().toString().startsWith("Zelda,"));
         activity.finish();
     }
     private View findDescriptionPrefix(View view,String prefix){
@@ -244,7 +247,7 @@ public class RecompBrowseTest {
     }
     private List<View> cards(View view){
         List<View> result=new ArrayList<>();
-        if(view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))result.add(view);
+        if(view.getTag() instanceof String&&view.getTag().toString().startsWith("recomp:")&&view.isClickable())result.add(view);
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)result.addAll(cards(((ViewGroup)view).getChildAt(i)));
         return result;
     }

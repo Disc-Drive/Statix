@@ -41,16 +41,17 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - The requested product is an installable Android APK, not a website. The existing web version is only a prototype with illustrative demo content.
 - Retroid Pocket Nova is the current sole target because it is the only device the user has handy to test with.
 - Modport is a standalone frontend, not a plugin tied to one launcher. Do not keep asking the user to choose a launcher.
-- Prioritize recomp discovery/downloads, ROM collection and launching installed emulators. Keep existing mod data and receipts in secondary legacy access rather than deleting them.
+- Prioritize recomp discovery/downloads, installed games and launching installed emulators. Keep existing mod data and receipts in secondary legacy access rather than deleting them.
 - Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
 - Recomp browsing combines Recompa, Recompedia's Android listings, DroidPorts and OpenPortsGames' Android games. Keep source attribution, reject duplicate games/builds, and preserve distinct original platforms, editions and author builds.
 - Home is the installed-game library and download/activity dashboard, not an arbitrary featured-game page. Installed games are reached there rather than through an Installed option in the recomp filters. Keep dashboard customization.
 - There is no separate Games page. Home must expose the full installed collection, not a capped preview that requires that old page.
-- Home centers the installed collection beneath the header "Installed", with large app icons and prominent titles. Each entire tile launches its game; do not add a separate Open button. Jump back in and the Home Catalog section are removed, including their customization options.
+- Home centers the installed collection beneath the header "Installed", with large app icons and prominent titles in a horizontally scrolling, recycled shelf. Each entire tile launches its game; do not add a separate Open button. Jump back in and the Home Catalog section are removed, including their customization options.
 - Left/right controller bumpers (L1/R1) cycle backward/forward through bottom navigation pages, wrapping at the ends. Handle each press once; held repeats and releases must not skip pages.
 - Keep bottom navigation in fixed slots; tapping a page moves an animated selection highlight, never an auto-scrolling bar. Overflow tools must not duplicate page navigation. Search sits immediately left of Refresh and is a wider, labeled action.
-- ROMs are an artwork-first grid. Tapping the artwork or title prompts for an emulator, with no separate Open with emulator button. Keep folder management compact; use matching original-platform English artwork, local companion images or user-selected covers.
+- The ROM page, Home ROM section and ROM scan settings entry are intentionally removed. The user found that populating their large ROM collection was the only slow navigation path; do not broadly rewrite other page navigation for this. Retain saved ROM data and files without rendering or scanning them.
+- Emulators use a responsive grid of rounded rectangular tiles with each installed app's own icon and name. The whole tile launches the emulator; keep shortcut removal under Manage or long press, not a permanent per-tile Open button.
 - Downloads must reflect actual installed packages: show Installed/Open instead of Install for an installed release, and Update only for a newer downloaded version. Removal deletes the APK cache/receipt, not the installed game.
 - Directory/project-only listings must not pretend to be downloadable APKs. Resolve an actual author's Android release and published SHA-256 before offering installation. Keep existing package/signature checks and automatic installer flow.
 - New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
@@ -69,7 +70,11 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Keep Modport independent, not a Recompa fork. Match Recompa's actual Classic screens and interactions closely, not just its visual style.
 - Add targeted improvements to that baseline rather than repeatedly inventing a different design. The user cited optional driver selection as an example of a later addition.
 - Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
-- Show navigation on Recomps as well as other pages. On Recomps, scrolling down should collapse the top controls and bottom navigation to give covers more room; scrolling up or using the always-visible controls toggle restores them. Keep the platform subtitle visible. Center the status tabs above the platform subtitle; tapping that subtitle opens the platform selector.
+- Home is the default start page. Only an explicit Start page choice in Settings can override it; do not reopen the previous task's page by default.
+- Browsing choices (platform, type, requirements, sort, status, search and selected game) are temporary and must not survive a fresh visit. Keep deliberate Settings preferences and favorites persistent. A persisted Xbox selection previously made the catalog appear limited to 38 games; this was a filter, not duplicate removal.
+- Show navigation on Recomps as well as other pages. Recomps and Home Installed use horizontal, recycled shelves with stable controller focus; do not construct every game tile or cap the list at 48. Keep controls static while browsing sideways; the visible toggle and controller Start can explicitly hide/show controls.
+- Center the status tabs above a clearly styled button labeled "Platform: All" or the selected platform. Do not render the platform selector as an unstyled subtitle.
+- GitHub download-site preparation must work without requiring the GitHub integration. Do not publish anything or make application source public without the user's approval.
 
 ## Gotchas
 

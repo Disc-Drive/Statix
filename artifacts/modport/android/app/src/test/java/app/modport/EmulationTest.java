@@ -48,7 +48,7 @@ public class EmulationTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         assertFalse(activity.isLightAppearance());assertTrue(Color.luminance(MainActivity.PAPER)<0.05);
         activity.navigate("Settings");
-        TextView secondary=findText(activity.findViewById(android.R.id.content),"Manage ROM scans");
+        TextView secondary=findText(activity.findViewById(android.R.id.content),"Browse Recomps");
         secondary.getOnFocusChangeListener().onFocusChange(secondary,true);
         assertEquals(MainActivity.INK,secondary.getCurrentTextColor());
         secondary.getOnFocusChangeListener().onFocusChange(secondary,false);
@@ -92,9 +92,43 @@ public class EmulationTest {
         picker.getListView().performItemClick(picker.getListView().getChildAt(0),0,0);finishWork(activity);
         assertEquals(PKG,new ModStore(context).emulators().getString(0));
         assertNotNull(findText(activity.findViewById(android.R.id.content),"Fixture emulator"));
-        findText(activity.findViewById(android.R.id.content),"Remove shortcut").performClick();finishWork(activity);
+        View tile=activity.findViewById(android.R.id.content).findViewWithTag("emulator:"+PKG);
+        assertNotNull(tile);tile.performLongClick();
+        AlertDialog actions=ShadowAlertDialog.getLatestAlertDialog();
+        actions.getListView().performItemClick(actions.getListView().getChildAt(0),0,0);finishWork(activity);
         assertEquals(0,new ModStore(context).emulators().length());
         assertNotNull(context.getPackageManager().getPackageInfo(PKG,0));activity.finish();
+    }
+    @Test public void missingEmulatorCanBeManagedWithoutLaunchingIt() throws Exception {
+        store.emulators().put(PKG);store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Emulators");
+        View root=activity.findViewById(android.R.id.content);assertNotNull(findText(root,"Not installed"));
+        findText(root,"Manage").performClick();
+        AlertDialog manage=ShadowAlertDialog.getLatestAlertDialog();
+        manage.getListView().performItemClick(manage.getListView().getChildAt(0),0,0);
+        AlertDialog actions=ShadowAlertDialog.getLatestAlertDialog();
+        assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+        actions.getListView().performItemClick(actions.getListView().getChildAt(0),0,0);finishWork(activity);
+        assertEquals(0,new ModStore(context).emulators().length());activity.finish();
+    }
+    @Test public void oldRomNavigationRedirectsWithoutRenderingOrChangingTheLibrary() throws Exception {
+        JSONArray entries=new JSONArray();
+        for(int i=0;i<10000;i++)entries.put(new JSONObject().put("name","Game "+i).put("uri",rom.getString("uri")));
+        store.romRoots().put(new JSONObject().put("uri","content://app.modport.test/tree/root").put("roms",entries));store.save();
+        String before=store.romRoots().toString();
+        android.os.Bundle saved=new android.os.Bundle();saved.putString("tab","ROMs");
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup(saved).get();
+        assertEquals("Home",activity.currentTab());assertNull(activity.findViewById(android.R.id.content).findViewWithTag("romGrid"));
+        activity.navigate("Home");View root=activity.findViewById(android.R.id.content);
+        assertNull(findText(root,"ROM collection"));assertNull(findText(root,"Browse ROMs"));
+        findText(root,"Customize dashboard").performClick();
+        AlertDialog choices=ShadowAlertDialog.getLatestAlertDialog();ListAdapter adapter=choices.getListView().getAdapter();
+        for(int i=0;i<adapter.getCount();i++)assertFalse(adapter.getItem(i).toString().toLowerCase().contains("rom"));
+        choices.dismiss();activity.navigate("Settings");assertNull(findText(activity.findViewById(android.R.id.content),"Manage ROM scans"));
+        activity.navigate("ROMs");assertEquals("Emulators",activity.currentTab());
+        assertEquals(before,new ModStore(context).romRoots().toString());
+        assertEquals("original ROM",new String(Files.readAllBytes(file.toPath()),"UTF-8"));
+        assertEquals(0,provider.openedDocuments);activity.finish();
     }
     @Test public void selectedEmulatorReceivesOriginalRomUriWithReadOnlyAccess() throws Exception {
         installEmulator(true);store.emulators().put(PKG);store.save();

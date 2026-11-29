@@ -266,3 +266,31 @@ mtime_ms = 1795965546709
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/03ab3ee5-6e65-4cd4-ac0b-b3c1e1887876/8f089d7a-ee29-4eb8-b89a-2fc777bc392e"
 storage_version_token = "1795965578686189"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "QiW65g9EXda3ONrmJ2FHx"
+uri = "file://generated-artifacts/modport/Statix-0.8.9-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.9 APK"
+description = "Emulator icon-and-name grid with whole-tile launching and shortcut management. Removes ROMs from navigation, Home and Settings while preserving saved ROM data. Same signing identity for an in-place update; 117 native tests passed."
+logical_id = "8f30c535-8399-4854-b70e-b392cb500967"
+content_hash = "sha256:cea3c6add04ac92c7002acb8a7a95117b0d5c62f0065457bea29be36f96dab8d"
+size = 162862
+mtime_ms = 1795971562194
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/8f30c535-8399-4854-b70e-b392cb500967/5575c7c6-80e3-45c3-b27a-779ad29dbf8d"
+storage_version_token = "1795971603235760"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "I5dkOuvJo8Ghi7I1uKGmI"
+uri = "file://generated-artifacts/modport/Statix-0.8.10-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.10 APK"
+description = "Horizontal, recycled shelves for Recomps and Home Installed; clear Platform button; Home startup by default; temporary browser filters with saved Settings and favorites. Same package and signing identity for an in-place update."
+logical_id = "5e79f87a-9b1f-4d84-a95a-3b1ab835402c"
+content_hash = "sha256:d0a081e3dd44187cb38c0fed979e44aefcb1c51fcd17213dbf0678e3ce850fa3"
+size = 2840001
+mtime_ms = 1795973644566
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/5e79f87a-9b1f-4d84-a95a-3b1ab835402c/93264f3a-d2a2-4f89-89e3-36d644d26fbd"
+storage_version_token = "1795973691265866"
+content_type = "application/octet-stream"

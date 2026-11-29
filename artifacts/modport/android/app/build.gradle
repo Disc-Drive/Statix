@@ -8,8 +8,8 @@ android {
         applicationId "app.modport"
         minSdk 26
         targetSdk 35
-        versionCode 16
-        versionName "0.8.8"
+        versionCode 18
+        versionName "0.8.10"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -24,6 +24,7 @@ android {
 }
 
 dependencies {
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.robolectric:robolectric:4.16.1"
 }

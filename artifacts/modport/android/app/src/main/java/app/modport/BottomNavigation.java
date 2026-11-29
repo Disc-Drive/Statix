@@ -7,7 +7,7 @@ import android.widget.*;
 
 /** Fixed slots survive page changes; only the selection indicator moves. */
 final class BottomNavigation extends FrameLayout {
-    static final String[] PAGES={"Home","Recomps","ROMs","Emulators","Downloads","Settings"};
+    static final String[] PAGES={"Home","Recomps","Emulators","Downloads","Settings"};
     private final MainActivity ui;
     private final View highlight;
     private final Button[] buttons=new Button[PAGES.length];

@@ -33,7 +33,7 @@ public final class MainActivity extends Activity {
     private RecompAutoInstaller autoInstaller;
     private LinearLayout screen, content, catalogList;
     private BottomNavigation bottomNavigation;
-    private String tab = "Recomps", query = "", filter = "all", packageFilter = "", pendingModId = "";
+    private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
     private boolean hasResumed;
     private boolean busy = false, recompLoadAttempted = false;
     private final ArrayList<Game> games = new ArrayList<>();
@@ -65,12 +65,11 @@ public final class MainActivity extends Activity {
         applyAppearance();
         if (saved != null) {
             pendingRomArtwork=saved.getString("pendingRomArtwork","");
-            pendingModId = saved.getString("pendingModId", "");
-            tab = saved.getString("tab", "Recomps");
-            if ("Browse".equals(tab) || "Library".equals(tab)) tab = "Recomps";
+            pendingModId=saved.getString("pendingModId","");
         }
         try {
-            store = new ModStore(this);
+            store=new ModStore(this);
+            tab=startPage();
             applyAppearance();
             for (int i=0;i<store.installs().length();i++) {
                 JSONObject record = store.installs().getJSONObject(i);
@@ -110,7 +109,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putString("pendingRomArtwork",pendingRomArtwork);
-        out.putString("pendingModId",pendingModId); out.putString("tab",tab);
+        out.putString("pendingModId",pendingModId);
         super.onSaveInstanceState(out);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
@@ -121,7 +120,7 @@ public final class MainActivity extends Activity {
         if(busy)return;
         View controls=findViewById(android.R.id.content).findViewWithTag("recompChromeToggle");
         if("Recomps".equals(tab)&&controls!=null&&controls.isSelected()){controls.performClick();return;}
-        if(!tab.equals("Recomps"))navigate("Recomps");else super.onBackPressed();
+        if(!tab.equals("Home"))navigate("Home");else super.onBackPressed();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(store!=null&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1||event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1)){
@@ -253,7 +252,7 @@ public final class MainActivity extends Activity {
          c.addView(heading(title,16,INK)); c.addView(text(body,14,INK));
     }
     private void render() {
-         if("Games".equals(tab))tab="Home";
+         tab=destination(tab);
          applyAppearance();
          screen=column(); screen.setBackgroundColor(PAPER);
         screen.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
@@ -283,7 +282,6 @@ public final class MainActivity extends Activity {
         bottomNavigation.select(tab);
         switch(tab) {
             case "Home": new DashboardScreen(this,store).render(content); break;
-            case "ROMs": new RomScreen(this,store).render(content); break;
             case "Recomps": new RecompScreen(this,store).render(content); break;
              case "Emulators": new EmulatorsScreen(this,store).render(content); break;
              case "Downloads": new RecompScreen(this,store).renderDownloads(content); break;
@@ -308,9 +306,14 @@ public final class MainActivity extends Activity {
         if(entries.length()==0||allLackArtwork||lacksBrowseData||store.state.optInt("catalogVersion")<1)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
-        tab="Games".equals(destination)?"Home":destination;render();
+        tab=destination(destination);render();
     }
-    void setTab(String destination) {tab="Games".equals(destination)?"Home":destination;}
+    private String destination(String page){return "ROMs".equals(page)?"Emulators":"Games".equals(page)?"Home":page;}
+    private String startPage(){
+        String page=store.state.optString("startPage","Home");
+        return Arrays.asList(BottomNavigation.PAGES).contains(page)?page:"Home";
+    }
+    void setTab(String destination) {tab=destination(destination);}
     String currentTab() {return tab;}
     Set<String> installedPackages() {
         Set<String> packages=new HashSet<>();
@@ -434,9 +437,8 @@ public final class MainActivity extends Activity {
         content.addView(heading("Settings",27,INK));
         LinearLayout personal=card(content);
         personal.addView(heading("Your library",17,INK));
-        personal.addView(text("Choose what appears on your home shelf and manage local game sources.",13,MUTED));
+        personal.addView(text("Choose what appears on Home.",13,MUTED));
         personal.addView(button("Customize dashboard",false,()->new DashboardScreen(this,store).customize()));
-        personal.addView(button("Manage ROM scans",false,()->navigate("ROMs")));
         personal.addView(button("Browse Recomps",false,()->navigate("Recomps")));
         content.addView(heading("Appearance",18,INK));
         Spinner appearance=spinner(Arrays.asList("Dark","Light"));
@@ -457,6 +459,24 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(appearance);
+        content.addView(heading("Start page",18,INK));
+        Spinner start=spinner(Arrays.asList(BottomNavigation.PAGES));start.setTag("startPage");
+        start.setContentDescription("Start page");
+        start.setSelection(Arrays.asList(BottomNavigation.PAGES).indexOf(startPage()));
+        start.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            String previous=startPage();
+            public void onNothingSelected(AdapterView<?> p){}
+            public void onItemSelected(AdapterView<?> p,View v,int position,long id){
+                String next=BottomNavigation.PAGES[position];if(next.equals(previous))return;
+                Object prior=store.state.opt("startPage");
+                try{store.state.put("startPage",next);store.save();previous=next;}
+                catch(Exception error){
+                    try{if(prior==null)store.state.remove("startPage");else store.state.put("startPage",prior);}catch(JSONException ignored){}
+                    start.setSelection(Arrays.asList(BottomNavigation.PAGES).indexOf(previous));showError(error.getMessage());
+                }
+            }
+        });
+        content.addView(start);
         content.addView(heading("Recomp artwork",18,INK));
         Switch showUnavailable=new Switch(this);showUnavailable.setTag("showUnavailableArtwork");
         showUnavailable.setText("Show recomps with missing or broken artwork");
@@ -477,7 +497,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.8\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.10\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

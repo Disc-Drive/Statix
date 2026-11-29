@@ -30,13 +30,13 @@ not removed automatically when Modport itself is uninstalled.
 - Library views include All, New, Compatible, Installed and Favorites; platform
   chips count games rather than duplicate builds. New means added within the
   past 14 days. A game's separate builds stay available together in its details.
-- The existing dashboard, ROM tools, emulator shortcuts and downloads remain
+- The existing dashboard, emulator shortcuts and downloads remain
   secondary tools. Driver selection is not exposed as a cosmetic setting:
   future per-game support needs a verified integration with that game's driver
   loader or launch protocol.
 - Recomp browsing has labeled platform, build-type, device-requirements, and sort
   selectors with visible arrows, selection indicators and controller focus.
-  Search and selections survive navigation and can be reset together.
+  Browsing choices reset on fresh visits; only deliberate Settings and favorites persist.
 - Ordering supports source-reported fork download counts, community ratings
   (with vote counts), release date, name, and declared device requirements.
   Filtering and sorting happen across the whole catalog before pagination.
@@ -58,14 +58,11 @@ not removed automatically when Modport itself is uninstalled.
   monograms instead of stock Android placeholders. Installed app icons remain.
 - **Current focus: recomps and emulation.** Dark mode is the default; Settings →
   Appearance offers a saved Light option. Primary navigation covers Home,
-  Recomps, ROMs, Games, Emulators, Downloads, and Settings. Mod sources and ZIP
+  Recomps, Emulators, Downloads, and Settings. Mod sources and ZIP
   imports are no longer part of the main experience. Previous mod files and
   installation receipts remain accessible from Settings.
-- Add installed emulator apps to a shortcut list, open their libraries, or use
-  **Open with emulator** on a scanned ROM. Android receives the original SAF
-  document URI through `ACTION_VIEW` with a read-only permission grant and
-  `ClipData`. No ROM is copied or patched. Direct file opening depends on the
-  emulator's Android integration; incompatible apps produce an explicit error.
+- Add installed emulator apps to an icon-and-name grid and select a tile to open
+  that emulator's own library. Manage or long-press a tile to remove its shortcut.
   There are no bundled emulator cores, BIOS files, or games.
 - Native handheld-focused visual browsing inspired by DroidPorts and Recompa:
   responsive artwork tiles, compact catalog controls, release artwork, dashboard
@@ -90,13 +87,12 @@ not removed automatically when Modport itself is uninstalled.
   Game-data requirements are displayed on the release page.
 - Routine scans and dashboard changes no longer show success dialogs. Normal
   confirmations use short messages; actionable failures still show their details.
-- A customizable Home dashboard: show or hide ROM collection, installed games,
-  emulators, recomps, and quick actions. Choices persist across launches;
+- A customizable Home dashboard: show or hide installed games, download activity
+  and emulator shortcuts. Choices persist across launches;
   hiding a section never disables the feature or deletes its data.
-- Read-only, recursive ROM scans using Android's folder picker, including readable
-  SD-card folders. Save multiple roots, rescan, forget cached results, search by
-  filename/path, and filter by detected system. ROM scanning never opens ROM
-  contents, downloads metadata, extracts archives, or modifies files.
+- Legacy read-only ROM scanning helpers and stored SD-card folder metadata are
+  retained for compatibility, but no scanning or ROM collection UI is exposed.
+  Removing the page does not alter ROM files or delete previously saved roots.
 - ROM classification uses filename extensions, not hashes or a game database.
   Ambiguous disc images, disc playlists, and uninspected ZIP/7z archives are
   explicitly labeled. Track files and playlists can count separately.
@@ -149,40 +145,57 @@ not prove the game loaded a mod. The APK never labels a game as verified compati
 
 ## Installed library and catalog sources
 
-Home centers installed games under **Installed**, using prominent 76dp app icons
-and titles. The whole focusable tile launches its package; there is no separate
+Home centers installed games under **Installed**, using a horizontally scrolling
+recycled shelf with prominent 76dp app icons and titles. The whole focusable tile launches its package; there is no separate
 Open button or version clutter. Jump back in and Catalog are not Home sections
-or customization options. Downloads, ROM collection and emulator summaries remain
+or customization options. Downloads and emulator summaries remain
 optional.
 
 Controller L1/R1 changes to the preceding/following bottom-navigation page,
-wrapping around the six pages. Only the initial key-down changes pages; repeats
+wrapping around the five pages. Only the initial key-down changes pages; repeats
 and key-up are consumed without additional navigation, and busy operations block
 page changes.
 
-Bottom navigation has six fixed slots and a sliding selection indicator. The old
+Bottom navigation has five fixed slots and a sliding selection indicator. The old
 Games page redirects to Home, which exposes the complete installed collection.
 The overflow menu contains catalog actions only; Search is a wider labeled
 button immediately left of Refresh.
+
+Home is the default start page; Settings has an explicit Start page preference.
+The previous task's page does not determine a new launch destination. Platform,
+search, build type, requirements, sort, status and selected game are temporary
+browsing choices and reset on fresh visits. Favorites, appearance, artwork
+visibility, dashboard features and the deliberate start-page preference persist.
+
+Recomps now uses a horizontal RecyclerView shelf, sharing its recycled-tile
+implementation with Home Installed. Every matching game is in the adapter, with
+no 48-game cap or Show more gate, while only nearby cards are materialized.
+D-pad left/right moves focus along the row without rebuilding the page or
+automatically resizing the navigation. Start and the visible controls toggle
+remain available for deliberate expansion. A framed Platform button makes the
+active console selection explicit. Artwork visibility updates preserve the
+existing shelf and game identities.
 
 Downloads query Android installation state, offering Open for installed packages
 and Update only when the downloaded APK has a higher Android version code.
 Remove APK affects the downloaded file/receipt, not the installed app.
 
-ROMs use a responsive cover grid. Cover/title taps open the emulator picker;
-folder management lives behind Folders. Artwork uses matching reviewed catalog
-covers, original-platform USA/World Libretro boxes, same-name local image
-companions or an image selected by holding a cover. Custom covers are copied
-into private app storage, keyed to document identity so rescans retain them.
-No ROM contents are changed. Unconfirmed disc systems do not receive guessed
-console artwork unless an explicit platform folder identifies it.
+Emulators use a responsive rectangular tile grid with the package's own icon
+and app name. The entire tile is focusable and launches the emulator, without
+a separate Open button. Manage and long-press expose shortcut removal; missing
+apps are marked Not installed and remain removable without claiming to launch.
+ROMs is no longer a page, Home section, customization option or Settings entry.
+Old ROM-page destinations redirect to Emulators. Previously saved ROM metadata,
+folder permissions and files are retained; the old collection is not populated
+while navigating. The retained ROM helpers and scanner tests are legacy code,
+not exposed library features.
 
 Artwork health distinguishes confirmed missing/invalid images from temporary
 HTTP errors. Legacy failure flags are retried on upgrade, and Retry artwork in
 catalog options allows another attempt without changing the missing-art preference.
 
 Home shows installed games with app icons and launch actions, real download
-activity, and the existing customizable ROM/emulator sections. The recomp
+activity, and the customizable emulator summary. The recomp
 status selector no longer includes Installed; saved selections migrate to All.
 
 The catalog combines Recompa with Recompedia's Android directory,

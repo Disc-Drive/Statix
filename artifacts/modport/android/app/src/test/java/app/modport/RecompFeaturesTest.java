@@ -30,7 +30,7 @@ public class RecompFeaturesTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
-        store.state.put("catalogVersion",1);
+        store.state.put("catalogVersion",1).put("startPage","Recomps");store.save();
     }
     JSONObject catalog() throws Exception {
         JSONObject asset=new JSONObject().put("name","game-arm64.apk")
@@ -260,13 +260,14 @@ public class RecompFeaturesTest {
         assertEquals("",Artwork.source(record,"cover"));assertEquals("",Artwork.source(record,"hero"));
         assertEquals("",Artwork.source(record,"logo"));
     }
-    @Test public void romScreenHasNoRoutineSafetyCopy() {
+    @Test public void retiredRomScreenRedirectsToEmulators() {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("ROMs");
         String text=allText(activity.findViewById(android.R.id.content));
         assertFalse(text.contains("Read-only scans"));
         assertFalse(text.contains("No ROM files"));
-        assertTrue(text.contains("Add folder"));
+        assertFalse(text.contains("Add folder"));assertTrue(text.contains("Add emulator"));
+        assertEquals("Emulators",activity.currentTab());
         activity.finish();
     }
     @Test public void recompsScreenRendersCachedListingsAndDownloadActions() throws Exception {
@@ -308,7 +309,13 @@ public class RecompFeaturesTest {
         return text.toString();
     }
     private View findDetails(View view) {
-        if(view.isClickable()&&view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;
+        if(view.getId()==android.R.id.content){
+            for(int pass=0;pass<2;pass++){
+                view.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));
+                view.layout(0,0,1920,1080);Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            }
+        }
+        if(view.isClickable()&&view.getTag() instanceof String&&view.getTag().toString().startsWith("recomp:"))return view;
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
             View found=findDetails(((ViewGroup)view).getChildAt(i));if(found!=null)return found;
         }

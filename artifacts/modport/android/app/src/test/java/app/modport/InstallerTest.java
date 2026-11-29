@@ -214,23 +214,23 @@ public class InstallerTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("Home");
         ViewGroup root=activity.findViewById(android.R.id.content);
-        assertNotNull(findText(root,"ROM collection"));
+        assertNotNull(findText(root,"Manage emulators"));assertNull(findText(root,"ROM collection"));
         findText(root,"Customize dashboard").performClick();
         AlertDialog selector=ShadowAlertDialog.getLatestAlertDialog();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         ListView list=selector.getListView();
-        int roms=java.util.Arrays.asList(DashboardScreen.KEYS).indexOf("roms");
-        assertTrue("The dialog must bind initial checked states before tapping",list.isItemChecked(roms));
-        list.performItemClick(list.getChildAt(roms),roms,list.getItemIdAtPosition(roms));
+        int emulators=java.util.Arrays.asList(DashboardScreen.KEYS).indexOf("emulators");
+        assertTrue("The dialog must bind initial checked states before tapping",list.isItemChecked(emulators));
+        list.performItemClick(list.getChildAt(emulators),emulators,list.getItemIdAtPosition(emulators));
         selector.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         java.util.concurrent.ExecutorService executor=org.robolectric.util.ReflectionHelpers.getField(activity,"worker");
         executor.submit(()->{}).get(5,java.util.concurrent.TimeUnit.SECONDS);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         ModStore reopened=new ModStore(context);
-        assertFalse(reopened.featureVisible("roms"));
-        assertTrue(reopened.featureVisible("emulators"));
+        assertFalse(reopened.featureVisible("emulators"));
+        assertTrue(reopened.featureVisible("games"));
         assertNull(findText(activity.findViewById(android.R.id.content),"ROM collection"));
-        assertNotNull(findText(activity.findViewById(android.R.id.content),"Manage emulators"));
+        assertNull(findText(activity.findViewById(android.R.id.content),"Manage emulators"));
         activity.finish();
     }
 
