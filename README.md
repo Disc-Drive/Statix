@@ -43,7 +43,7 @@ L1 and R1 switch between pages.
 
 **Requires Android 8.0 or newer.** This is a debug-signed preview build, not a Play Store release.
 
-To update, install the newer APK over the existing app. Official updates must use the same signing certificate to preserve app data. If Android reports a signature mismatch, do not uninstall just to bypass it—check which build you downloaded first.
+To update, install the newer APK over the existing app. Official updates must use the same signing certificate to preserve app data. If Android reports a signature mismatch, do not uninstall just to bypass it. Check which build you downloaded first.
 
 When installing a downloaded game, Android may separately ask you to allow installs from Statix. Some recomps also require original game files; check the individual project's instructions.
 

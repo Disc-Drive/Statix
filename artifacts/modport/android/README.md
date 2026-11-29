@@ -16,7 +16,7 @@ The test APK is `app/build/outputs/apk/debug/app-debug.apk`. Copy it to the Nova
 open it using Android's file manager, and allow installation from that file
 manager if Android asks. This is a **debug-signed test build**, not a store release.
 Android 8.0 (API 26) or later is required. No account, root, desktop companion,
-web server, or connection to Replit is needed to run it.
+or web server is needed to run it.
 
 Keep using the same signing key for updates. A new key requires uninstalling the
 old app, which deletes app-private packages and receipts. Game-folder files are

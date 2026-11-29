@@ -9,12 +9,12 @@ A native Android frontend for recomps on gaming handhelds.
 - Native Android APK: `ANDROID_HOME="$PWD/generated-artifacts/android-tools/sdk" ./artifacts/modport/android/gradlew -p artifacts/modport/android :app:assembleDebug`
 - Android simulation tests: same command with `:app:testDebugUnitTest`.
 - The native app runs standalone and does not use the API server or database.
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev`: run the API server (port 5000).
+- `pnpm run typecheck`: full typecheck across all packages.
+- `pnpm run build`: typecheck and build all packages.
+- `pnpm --filter @workspace/api-spec run codegen`: regenerate API hooks and Zod schemas from the OpenAPI spec.
+- `pnpm --filter @workspace/db run push`: push DB schema changes (dev only).
+- Required env: `DATABASE_URL`, the Postgres connection string.
 
 ## Stack
 
@@ -27,13 +27,13 @@ A native Android frontend for recomps on gaming handhelds.
 
 ## Where things live
 
-- `artifacts/modport/android/` — native Android app and APK build.
-- `artifacts/modport/android/README.md` — native capabilities, safety limits, and testing instructions.
-- `artifacts/modport/src/` — earlier website prototype, not the requested Android app.
+- `artifacts/modport/android/`: native Android app and APK build.
+- `artifacts/modport/android/README.md`: native capabilities, safety limits, and testing instructions.
+- `artifacts/modport/src/`: earlier website prototype, not the requested Android app.
 
 ## Public Android repository
 
-- The user approved an Android-only GitHub repository with conventional `app/`, `gradle/`, wrapper scripts, `tools/` and `docs/` at its root. Exclude platform configuration, agent folders and the old web/API workspace from that public tree.
+- The user approved an Android-only GitHub repository with conventional `app/`, `gradle/`, wrapper scripts, `tools/` and `docs/` at its root. Exclude internal platform configuration and the old web/API workspace from that public tree.
 - Keep this development workspace separate from the public source layout. Do not upload or mirror its entire root back to GitHub. Native edits here remain under `artifacts/modport/android/`; map that project to the public repository root.
 - `statix-android/` is a separate, full-history Git checkout connected to `https://github.com/Disc-Drive/Statix.git`. It is excluded from this workspace's Git and deployment output. Prepare and review GitHub-ready changes there; do not push unless the user asks. Preserve its own `.git`, user edits and staged changes when refreshing native sources.
 - Use normal local Git commits and pushes for this checkout rather than the retired one-time GitHub migration workflow. The old native project remains intact; after subsequent native changes, keep the push checkout synchronized deliberately rather than uploading the workspace root.
@@ -70,6 +70,8 @@ A native Android frontend for recomps on gaming handhelds.
 - New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
 
 ## User preferences
+
+- Use Statix branding and neutral filenames throughout the project-owned workspace. Keep product copy focused on what the software does, not how the content was produced. Use ordinary punctuation rather than the U+2014 character; ordinary hyphens are allowed.
 
 - Keep app icons prominent for installed apps and emulators. The Recomp carousel contains only complete portrait box art: no text, letter badges, extra app icons or platform captions inside its tiles. Show the selected game's full title centered above the carousel for readability, updating it with controller focus, touch browsing and restored selection. Keep rounded corners on the complete image.
 - The exception to cover-only tiles is a small Installed badge over the artwork, based on actual installed packages (including alternate builds), never merely downloaded APKs or receipts. Refresh and clear it when package state changes without resetting carousel position.

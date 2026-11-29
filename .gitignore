@@ -50,7 +50,7 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
-# Replit
+# Local tooling and generated output
 .cache/
 .local/
 /generated-artifacts/

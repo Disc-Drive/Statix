@@ -635,7 +635,7 @@ public class NativeAppearanceTest {
         String selected=title.getText().toString();
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         title=root.findViewWithTag("recompSelectedTitle");assertEquals(original,title.getText().toString());
-        String name="The Legend of Zelda: Ocarina of Time — Master Quest and the Original Adventure";
+        String name="The Legend of Zelda: Ocarina of Time: Master Quest and the Original Adventure";
         title.setText(name);layout(root,822,1782);assertEquals(name,title.getText().toString());
         assertEquals(Integer.MAX_VALUE,title.getMaxLines());
         for(int i=0;i<title.getLineCount();i++)assertEquals(0,title.getLayout().getEllipsisCount(i));

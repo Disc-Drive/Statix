@@ -2,3 +2,4 @@
 - [Native catalog sources](native-catalog-sources.md) — match artwork by reviewed game/platform identity, not directory IDs; identify public requests consistently.
 - [Native controller tests](native-controller-tests.md) — direct key dispatch needs real focus; recycled tiles exist only after layout, not for the whole catalog.
 - [GitHub publishing access](github-access.md) — attachment can succeed without sandbox credentials; verified browser sign-in is an authorized fallback.
+- [Workspace naming and copy](project-copy.md) — follow PROJECT.md across maintained projects, not just the Android checkout; ordinary hyphens stay allowed.
