@@ -243,7 +243,7 @@ public class InstallerTest {
         assertNotNull(findText(root,"Your dashboard is clear"));
         assertNotNull(findText(root,"Customize dashboard"));
         activity.navigate("Games");
-        assertNotNull(findText(activity.findViewById(android.R.id.content),"Browse ROM collection"));
+        assertEquals("Home",activity.currentTab());
         activity.finish();
     }
 

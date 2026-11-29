@@ -151,9 +151,40 @@ public class CatalogSourcesTest {
             System.out.println("Recompedia: "+parsed+" structured pages / "+captured.length()+" captured, "+authored+" Android author builds.");
         }
         CatalogMerge.Result result=CatalogMerge.combine(Arrays.asList(primary,open,droid,recompedia),primary);
+        int covered=approvedGames(result.entries);
+        assertTrue("Hundreds of reviewed English covers must survive import",covered>500);
+        for(int round=0;round<3;round++){
+            result=CatalogMerge.combine(Arrays.asList(primary,open,droid,recompedia),result.entries);
+            assertTrue("Repeated refresh must not erase reviewed artwork identities",approvedGames(result.entries)>=covered);
+        }
         assertTrue(result.duplicates>100);Files.write(new File(directory,"merged-preview.json").toPath(),result.entries.toString().getBytes("UTF-8"));
         Set<String> titles=new HashSet<>();for(int i=0;i<result.entries.length();i++)titles.add(RecompLibrary.key(result.entries.getJSONObject(i)));
         System.out.println("Merged "+result.entries.length()+" builds / "+titles.size()+" games; rejected "+result.duplicates+" repeated builds.");
     }
     private static String read(File file) throws Exception{return new String(Files.readAllBytes(file.toPath()),"UTF-8");}
+    private static int approvedGames(JSONArray entries) throws Exception{
+        Set<String> games=new HashSet<>();
+        for(int i=0;i<entries.length();i++){JSONObject e=entries.getJSONObject(i);if(!EnglishCatalog.artwork(e,"cover").isEmpty())games.add(RecompLibrary.key(e));}
+        return games.size();
+    }
+    @Test public void temporaryArtworkFailuresDoNotPermanentlyHideTheCatalog() throws Exception{
+        Context context=RuntimeEnvironment.getApplication();JSONObject game=new JSONObject().put("gameId","black-android").put("platformId","xbox");
+        String url=Artwork.source(game,"cover");
+        context.getSharedPreferences("artwork_health",0).edit().clear().putStringSet("failed",Collections.singleton(url)).commit();
+        assertTrue("Legacy transient failures should retry after upgrading",Artwork.available(context,game));
+        for(int code:new int[]{403,408,429,500,502,503})assertFalse(Artwork.permanentlyMissing(code));
+        assertTrue(Artwork.permanentlyMissing(404));assertTrue(Artwork.permanentlyMissing(410));
+        Artwork.outcome(context,url,false);assertFalse("Confirmed broken covers stay hidden",Artwork.available(context,game));
+        Artwork.resetFailures(context);assertTrue(Artwork.available(context,game));
+    }
+    @Test public void romArtworkKeepsOriginalPlatformsAndEnglishBoxRegions() throws Exception{
+        JSONObject n64=new JSONObject().put("name","Legend of Zelda, The - Ocarina of Time (USA).z64").put("system","Nintendo 64");
+        assertTrue(RomArtwork.remote(n64).contains("Nintendo_-_Nintendo_64"));
+        assertFalse(RomArtwork.remote(n64).contains("Switch"));
+        JSONObject foreign=new JSONObject().put("name","Game (Spain).gba").put("system","Game Boy Advance");
+        assertTrue(RomArtwork.remote(foreign).endsWith("Game%20%28USA%29.png"));assertFalse(RomArtwork.remote(foreign).contains("Spain"));
+        JSONObject unknown=new JSONObject().put("name","Black.iso").put("system","Disc image / descriptor (system unconfirmed)");
+        assertEquals("",RomArtwork.remote(unknown));unknown.put("path","Xbox/Black.iso");
+        assertTrue(RomArtwork.remote(unknown).contains("Microsoft_-_Xbox"));
+    }
 }

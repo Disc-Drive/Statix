@@ -63,8 +63,10 @@ final class RecompScreen {
         LinearLayout brand=AppIcons.row(ui,"STATIX",ui.getPackageName(),18,MainActivity.WHITE);
         ((TextView)brand.getChildAt(1)).setTextColor(ui.isLightAppearance()?MainActivity.INK:MainActivity.ORANGE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        Button searchButton=ui.button("⌕  Search",false,this::openSearch);
+        searchButton.setContentDescription("Search");
+        header.addView(searchButton,new LinearLayout.LayoutParams(ui.dpSize(114),ui.dpSize(42)));
         iconButton(header,"↻","Refresh catalog",()->refresh(ui,store));
-        iconButton(header,"⌕","Search",this::openSearch);
         iconButton(header,"⇅","Sort and filters",this::showFilters);
         iconButton(header,"⋯","Tools",this::showTools);
         controls.addView(header);
@@ -313,7 +315,8 @@ final class RecompScreen {
     }
     private void addGridFooter(LinearLayout parent,int total) {
         int shown=Math.min(total,limit);
-        TextView count=ui.text("Showing "+shown+" of "+total+" games",11,MainActivity.MUTED);
+        Set<String> catalogIds=new HashSet<>();for(int i=0;i<store.recomps().length();i++)catalogIds.add(RecompLibrary.key(store.recomps().optJSONObject(i)));
+        TextView count=ui.text(shown+" shown · "+total+" match filters & artwork · "+catalogIds.size()+" in catalog",11,MainActivity.MUTED);
         count.setPadding(ui.dpSize(4),ui.dpSize(8),0,ui.dpSize(6));parent.addView(count);
         if(total>shown)parent.addView(smallButton("Show more",()->{limit+=48;fill();}));
     }
@@ -393,11 +396,10 @@ final class RecompScreen {
     }
     private void updateFilterLabel(){if(filterButton!=null)filterButton.setText("Filter · "+filterLabel()+"  ▾");}
     private void showTools() {
-        String[] tools={"Dashboard","ROM collection","Installed games","Emulators","Downloads","Settings","Refresh catalog"};
-        new AlertDialog.Builder(ui).setTitle("Statix tools").setItems(tools,(d,w)->{
-            switch(w){case 0:ui.navigate("Home");break;case 1:ui.navigate("ROMs");break;case 2:ui.navigate("Games");break;
-                case 3:ui.navigate("Emulators");break;case 4:ui.navigate("Downloads");break;case 5:ui.navigate("Settings");break;
-                case 6:refresh(ui,store);break;}
+        String[] tools={"Reset filters","Retry artwork"};
+        new AlertDialog.Builder(ui).setTitle("Catalog options").setItems(tools,(d,w)->{
+            if(w==0){reset();fill();}
+            else{Artwork.resetFailures(ui);fill();}
         }).show();
     }
     private void reset() {
@@ -493,9 +495,11 @@ final class RecompScreen {
         for(int i=store.recompDownloads().length()-1;i>=0;i--) {
             JSONObject record=store.recompDownloads().optJSONObject(i);if(record==null)continue;
             RecompDownloads.Status state=downloads.status(record);
+            boolean installed=downloads.isInstalled(record),update=installed&&downloads.hasDownloadedUpdate(record);
             LinearLayout card=ui.card(downloadList);
+            card.setTag("download:"+record.optLong("downloadId"));
             card.addView(AppIcons.row(ui,record.optString("name"),record.optString("package"),17,MainActivity.INK));
-            card.addView(ui.text(record.optString("version")+" · "+state.label+
+            card.addView(ui.text(record.optString("version")+" · "+(installed&&!update?"Installed":update?"Update downloaded":state.label)+
                     (state.total>0?" · "+size(state.downloaded)+" / "+size(state.total):""),13,MainActivity.MUTED));
             String installState=record.optString("autoInstall",""),message="";
             if("awaitingPermission".equals(installState))message="Waiting for installer permission";
@@ -503,10 +507,11 @@ final class RecompScreen {
             else if("opened".equals(installState))message="Installer opened";
             else if("pending".equals(installState)&&state.code==DownloadManager.STATUS_SUCCESSFUL)message="Preparing installer";
             else if("failed".equals(installState))message=record.optString("installError","Install could not be prepared");
-            if(!message.isEmpty())card.addView(ui.text(message,12,"failed".equals(installState)?MainActivity.ORANGE:MainActivity.MUTED));
-            if(state.code==DownloadManager.STATUS_SUCCESSFUL)
-                card.addView(ui.button("failed".equals(installState)?"Retry install":"Install",true,()->ui.installRecomp(record)));
-            card.addView(ui.button(state.code==DownloadManager.STATUS_RUNNING||state.code==DownloadManager.STATUS_PENDING?"Cancel download":"Remove download",false,()->
+            if(!installed&&!message.isEmpty())card.addView(ui.text(message,12,"failed".equals(installState)?MainActivity.ORANGE:MainActivity.MUTED));
+            if(installed)card.addView(ui.button("Open",true,()->ui.openInstalledGame(record.optString("package"))));
+            if(state.code==DownloadManager.STATUS_SUCCESSFUL&&(!installed||update))
+                card.addView(ui.button(update?"Update":"failed".equals(installState)?"Retry install":"Install",true,()->ui.installRecomp(record)));
+            card.addView(ui.button(state.code==DownloadManager.STATUS_RUNNING||state.code==DownloadManager.STATUS_PENDING?"Cancel download":"Remove APK",false,()->
                     new AlertDialog.Builder(ui).setTitle("Remove download?").setMessage("Deletes the downloaded APK, not the installed app.")
                             .setNegativeButton("Keep",null).setPositiveButton("Remove",(d,w)->ui.work("Removing download",()->{downloads.remove(record);return "";})).show()));
         }

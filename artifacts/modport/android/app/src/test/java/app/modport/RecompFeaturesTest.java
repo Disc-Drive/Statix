@@ -266,7 +266,7 @@ public class RecompFeaturesTest {
         String text=allText(activity.findViewById(android.R.id.content));
         assertFalse(text.contains("Read-only scans"));
         assertFalse(text.contains("No ROM files"));
-        assertTrue(text.contains("Choose ROM folder"));
+        assertTrue(text.contains("Add folder"));
         activity.finish();
     }
     @Test public void recompsScreenRendersCachedListingsAndDownloadActions() throws Exception {

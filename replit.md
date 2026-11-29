@@ -46,6 +46,12 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Do not describe browser library changes as installation on a physical device.
 - Recomp browsing combines Recompa, Recompedia's Android listings, DroidPorts and OpenPortsGames' Android games. Keep source attribution, reject duplicate games/builds, and preserve distinct original platforms, editions and author builds.
 - Home is the installed-game library and download/activity dashboard, not an arbitrary featured-game page. Installed games are reached there rather than through an Installed option in the recomp filters. Keep dashboard customization.
+- There is no separate Games page. Home must expose the full installed collection, not a capped preview that requires that old page.
+- Home centers the installed collection beneath the header "Installed", with large app icons and prominent titles. Each entire tile launches its game; do not add a separate Open button. Jump back in and the Home Catalog section are removed, including their customization options.
+- Left/right controller bumpers (L1/R1) cycle backward/forward through bottom navigation pages, wrapping at the ends. Handle each press once; held repeats and releases must not skip pages.
+- Keep bottom navigation in fixed slots; tapping a page moves an animated selection highlight, never an auto-scrolling bar. Overflow tools must not duplicate page navigation. Search sits immediately left of Refresh and is a wider, labeled action.
+- ROMs are an artwork-first grid. Tapping the artwork or title prompts for an emulator, with no separate Open with emulator button. Keep folder management compact; use matching original-platform English artwork, local companion images or user-selected covers.
+- Downloads must reflect actual installed packages: show Installed/Open instead of Install for an installed release, and Update only for a newer downloaded version. Removal deletes the APK cache/receipt, not the installed game.
 - Directory/project-only listings must not pretend to be downloadable APKs. Resolve an actual author's Android release and published SHA-256 before offering installation. Keep existing package/signature checks and automatic installer flow.
 - New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
 

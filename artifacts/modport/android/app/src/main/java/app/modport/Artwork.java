@@ -35,9 +35,18 @@ final class Artwork {
         return validUrl(url)?url:"";
     }
     static boolean available(Context context,JSONObject entry){
+        migrateHealth(context);
         String url=source(entry,"cover");
         return !url.isEmpty()&&!context.getSharedPreferences("artwork_health",0)
                 .getStringSet("failed",Collections.emptySet()).contains(url);
+    }
+    private static void migrateHealth(Context context){
+        android.content.SharedPreferences prefs=context.getSharedPreferences("artwork_health",0);
+        if(prefs.getInt("healthVersion",0)<2)prefs.edit().putInt("healthVersion",2).remove("failed").apply();
+    }
+    static void resetFailures(Context context){
+        context.getSharedPreferences("artwork_health",0).edit().putInt("healthVersion",2).remove("failed").apply();
+        for(Runnable callback:new ArrayList<>(OBSERVERS))callback.run();
     }
     static void observe(android.view.View owner,Runnable callback){
         owner.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener(){
@@ -48,6 +57,7 @@ final class Artwork {
     }
     static void outcome(Context context,String url,boolean success){
         if(url.isEmpty())return;
+        migrateHealth(context);
         android.content.SharedPreferences prefs=context.getSharedPreferences("artwork_health",0);
         Set<String> failed=new HashSet<>(prefs.getStringSet("failed",Collections.emptySet()));
         boolean changed=success?failed.remove(url):failed.add(url);
@@ -101,7 +111,7 @@ final class Artwork {
         image.setContentDescription(entry.optString("name","Game")+" artwork");
         loadSource(image,url,kind);
     }
-    private static void loadSource(ImageView image,String url,String kind) {
+    static void loadSource(ImageView image,String url,String kind) {
         BINDINGS.put(image,url);
         if(url.isEmpty())return;
         Bitmap bitmap=MEMORY.get(url);
@@ -113,6 +123,7 @@ final class Artwork {
         Context app=image.getContext().getApplicationContext();
         POOL.execute(()->{
             Bitmap decoded=null;
+            boolean broken=false;
             try {
                 File file=cacheFile(app,url);
                 if(!file.isFile()) {
@@ -129,19 +140,20 @@ final class Artwork {
                 BitmapFactory.decodeFile(file.getPath(),options);
                 if(options.outWidth<=0||options.outHeight<=0||options.outWidth>8192||options.outHeight>8192){
                     file.delete();
-                    throw new IOException("Unsupported artwork dimensions");
+                    throw new BrokenImage("Unsupported artwork dimensions");
                 }
                 options.inSampleSize=1;
                 int maximumDimension=1024;
                 while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>maximumDimension)options.inSampleSize*=2;
                 options.inJustDecodeBounds=false;
                 decoded=BitmapFactory.decodeFile(file.getPath(),options);
-                if(decoded==null){file.delete();throw new IOException("Could not decode artwork");}
+                if(decoded==null){file.delete();throw new BrokenImage("Could not decode artwork");}
                 file.setLastModified(System.currentTimeMillis());MEMORY.put(url,decoded);
-            }catch(Exception e){Log.w("ModportArtwork","Artwork unavailable: "+e.getMessage());}
+            }catch(Exception e){broken=e instanceof BrokenImage;Log.w("ModportArtwork","Artwork unavailable: "+e.getMessage());}
             Bitmap result=decoded;
+            boolean confirmedBroken=broken;
             MAIN.post(()->{
-                outcome(app,url,result!=null);
+                if(result!=null||confirmedBroken)outcome(app,url,result!=null);
                 List<WeakReference<ImageView>> listeners=PENDING.remove(url);if(listeners==null)return;
                 for(WeakReference<ImageView> listener:listeners) {
                     ImageView view=listener.get();
@@ -152,6 +164,8 @@ final class Artwork {
             });
         });
     }
+    static final class BrokenImage extends IOException{BrokenImage(String message){super(message);}}
+    static boolean permanentlyMissing(int status){return status==404||status==410;}
     static boolean portrait(Bitmap bitmap){return bitmap.getHeight()>bitmap.getWidth();}
     private static void showBitmap(ImageView image,Bitmap bitmap,String kind){
         if(bitmap==null){
@@ -168,14 +182,19 @@ final class Artwork {
             if(!validUrl(current.toString()))throw new IOException("Unsupported artwork host");
             javax.net.ssl.HttpsURLConnection connection=(javax.net.ssl.HttpsURLConnection)current.openConnection();
             connection.setConnectTimeout(10000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent","Statix/0.8.3");
+            connection.setRequestProperty("User-Agent","Statix/0.8.7 Android artwork client");
+            connection.setRequestProperty("Accept","image/*");
             try {
                 int code=connection.getResponseCode();
                 if(code>=300&&code<400){
                     String location=connection.getHeaderField("Location");if(location==null)throw new IOException("Missing artwork redirect");
                     current=new URL(current,location);continue;
                 }
-                if(code!=200)throw new IOException("Artwork HTTP "+code);
+                if(permanentlyMissing(code))throw new BrokenImage("Artwork HTTP "+code);
+                if(code!=200)throw new IOException("Artwork temporarily unavailable (HTTP "+code+")");
+                String mime=connection.getContentType();
+                if(mime!=null&&(mime.toLowerCase(Locale.ROOT).startsWith("text/")||mime.contains("application/json")))
+                    throw new IOException("Artwork server returned a temporary non-image response");
                 if(connection.getContentLengthLong()>6L*1024*1024)throw new IOException("Artwork too large");
                 long total=0,deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(25);
                 try(InputStream input=connection.getInputStream();OutputStream out=new FileOutputStream(destination)){

@@ -26,14 +26,16 @@ public final class MainActivity extends Activity {
     static int PAPER = Color.rgb(15,21,28), MUTED = Color.rgb(153,165,171),
             SURFACE = Color.rgb(27,36,45), INK = Color.rgb(235,235,226),
             DEEP = Color.rgb(25,35,44), LINE = Color.rgb(55,68,78);
-    private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11, PICK_ROM_FOLDER = 12;
+    private static final int IMPORT_ZIP = 10, PICK_FOLDER = 11, PICK_ROM_FOLDER = 12, PICK_ROM_ART=13;
+    private String pendingRomArtwork="";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ModStore store;
     private RecompAutoInstaller autoInstaller;
     private LinearLayout screen, content, catalogList;
+    private BottomNavigation bottomNavigation;
     private String tab = "Recomps", query = "", filter = "all", packageFilter = "", pendingModId = "";
     private boolean hasResumed;
-    private boolean busy = false, showAllApps = false, recompLoadAttempted = false;
+    private boolean busy = false, recompLoadAttempted = false;
     private final ArrayList<Game> games = new ArrayList<>();
     private AlertDialog progress;
     private AlertDialog detailDialog;
@@ -62,6 +64,7 @@ public final class MainActivity extends Activity {
         // activity instance may have been using light appearance.
         applyAppearance();
         if (saved != null) {
+            pendingRomArtwork=saved.getString("pendingRomArtwork","");
             pendingModId = saved.getString("pendingModId", "");
             tab = saved.getString("tab", "Recomps");
             if ("Browse".equals(tab) || "Library".equals(tab)) tab = "Recomps";
@@ -106,6 +109,7 @@ public final class MainActivity extends Activity {
         else showError("The installer is not ready. Reopen Statix and try again.");
     }
     @Override protected void onSaveInstanceState(Bundle out) {
+        out.putString("pendingRomArtwork",pendingRomArtwork);
         out.putString("pendingModId",pendingModId); out.putString("tab",tab);
         super.onSaveInstanceState(out);
     }
@@ -120,6 +124,15 @@ public final class MainActivity extends Activity {
         if(!tab.equals("Recomps"))navigate("Recomps");else super.onBackPressed();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if(store!=null&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_L1||event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1)){
+            if(!busy&&event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0){
+                int index=Arrays.asList(BottomNavigation.PAGES).indexOf(tab);
+                if(index<0)index=0;
+                int direction=event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_R1?1:-1;
+                navigate(BottomNavigation.PAGES[Math.floorMod(index+direction,BottomNavigation.PAGES.length)]);
+            }
+            return true;
+        }
         if("Recomps".equals(tab)&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_START||event.getKeyCode()==KeyEvent.KEYCODE_MENU)){
             View root=findViewById(android.R.id.content);
             View controls=root==null?null:root.findViewWithTag("recompChromeToggle");
@@ -240,6 +253,7 @@ public final class MainActivity extends Activity {
          c.addView(heading(title,16,INK)); c.addView(text(body,14,INK));
     }
     private void render() {
+         if("Games".equals(tab))tab="Home";
          applyAppearance();
          screen=column(); screen.setBackgroundColor(PAPER);
         screen.setLayoutParams(new LinearLayout.LayoutParams(-1,-1));
@@ -261,46 +275,16 @@ public final class MainActivity extends Activity {
         content=column(); content.setPadding(dp(22),dp(13),dp(22),dp(20));
         scroll.addView(content); screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         }
-         LinearLayout nav=row(); nav.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-         nav.setGravity(Gravity.CENTER);
-         nav.setTag("mainNavigation");
-          nav.setPadding(dp(10),dp(3),dp(10),dp(3)); nav.setBackgroundColor(NAVY);
-         for (String name : new String[]{"Home","Recomps","ROMs","Games","Emulators","Downloads","Settings"}) {
-            Button b=button(name,false,()->navigate(name));
-            boolean selected=tab.equals(name);
-             if(selected)b.setTag("active");
-             GradientDrawable navBg=rounded(selected?Color.rgb(37,48,58):NAVY,8);
-             if(selected)navBg.setStroke(dp(1),ORANGE);
-             b.setBackground(navBg);
-              b.setTextColor(selected?ORANGE:Color.rgb(189,196,198));
-            b.setOnFocusChangeListener((v,focused)->{
-                 GradientDrawable focusBg=rounded(selected?Color.rgb(37,48,58):NAVY,8);
-                 if(focused)focusBg.setStroke(dp(2),ORANGE);
-                 else if(selected)focusBg.setStroke(dp(1),ORANGE);
-                 v.setBackground(focusBg);
-                  b.setTextColor(focused||selected?ORANGE:Color.rgb(189,196,198));
-            });
-             b.setPadding(dp(8),0,dp(8),0); b.setTextSize(12); b.setSingleLine(true);
-             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(46)); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
-        }
-         HorizontalScrollView navScroll=new HorizontalScrollView(this);
-         navScroll.setTag("mainNavigationBar");
-         navScroll.setFillViewport(true);
-         navScroll.setBackgroundColor(NAVY);
-         navScroll.setHorizontalScrollBarEnabled(false);navScroll.addView(nav);
-          navScroll.post(()->{
-              for(int i=0;i<nav.getChildCount();i++) {
-                  View item=nav.getChildAt(i);
-                  if("active".equals(item.getTag())){navScroll.smoothScrollTo(Math.max(0,item.getLeft()-dp(14)),0);break;}
-              }
-          });
-         screen.addView(navScroll);
+        if(bottomNavigation==null)bottomNavigation=new BottomNavigation(this);
+        if(bottomNavigation.getParent()!=null)((ViewGroup)bottomNavigation.getParent()).removeView(bottomNavigation);
+        bottomNavigation.setVisibility(View.VISIBLE);bottomNavigation.setAlpha(1);
+        bottomNavigation.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(54)));screen.addView(bottomNavigation);
         setContentView(screen); screen.requestApplyInsets();
+        bottomNavigation.select(tab);
         switch(tab) {
             case "Home": new DashboardScreen(this,store).render(content); break;
             case "ROMs": new RomScreen(this,store).render(content); break;
             case "Recomps": new RecompScreen(this,store).render(content); break;
-            case "Games": renderGames(); break;
              case "Emulators": new EmulatorsScreen(this,store).render(content); break;
              case "Downloads": new RecompScreen(this,store).renderDownloads(content); break;
             case "Library": renderLibrary(); break;
@@ -324,9 +308,9 @@ public final class MainActivity extends Activity {
         if(entries.length()==0||allLackArtwork||lacksBrowseData||store.state.optInt("catalogVersion")<1)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
-        tab=destination;render();
+        tab="Games".equals(destination)?"Home":destination;render();
     }
-    void setTab(String destination) {tab=destination;}
+    void setTab(String destination) {tab="Games".equals(destination)?"Home":destination;}
     String currentTab() {return tab;}
     Set<String> installedPackages() {
         Set<String> packages=new HashSet<>();
@@ -356,6 +340,13 @@ public final class MainActivity extends Activity {
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
         try{startActivityForResult(intent,PICK_ROM_FOLDER);}
         catch(ActivityNotFoundException e){message("Folder picker unavailable","Install or enable Android’s Files app.");}
+    }
+    void pickRomArtwork(JSONObject rom){
+        pendingRomArtwork=rom.optString("uri");
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try{startActivityForResult(intent,PICK_ROM_ART);}
+        catch(ActivityNotFoundException unavailable){message("Image picker unavailable","Enable Android’s Files app.");}
     }
     private void renderBrowse() {
         LinearLayout hero=card(content); hero.setBackground(rounded(DEEP,18));
@@ -428,39 +419,6 @@ public final class MainActivity extends Activity {
                             .uninstall(installed,this::updateProgress)))));
         }
     }
-    private void renderGames() {
-        content.addView(text("ON THIS DEVICE",10,ORANGE));
-        content.addView(heading("Games",27,INK));
-        content.addView(button("Browse ROM collection",false,()->navigate("ROMs")));
-        LinearLayout controls=row();
-        controls.addView(button(showAllApps?"Show games only":"Show all apps",false,()->{showAllApps=!showAllApps;render();}));
-        controls.addView(button("Refresh",false,()->{loadGames();render();})); content.addView(controls);
-        int count=0;
-        int widthDp=(int)(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);
-        int columns=widthDp>=850?3:widthDp>=600?2:1;
-        LinearLayout shelfRow=null;
-        for(Game g:games) {
-            if(!showAllApps&&!g.game) continue;
-            if(count%columns==0){shelfRow=row();shelfRow.setGravity(Gravity.TOP);content.addView(shelfRow);}
-            count++;
-            LinearLayout c=column();c.setPadding(dp(14),dp(12),dp(14),dp(12));c.setBackground(rounded(SURFACE,14));
-            LinearLayout.LayoutParams tile=new LinearLayout.LayoutParams(0,-2,1);tile.setMargins(dp(3),dp(5),dp(3),dp(5));shelfRow.addView(c,tile);
-            c.addView(text(g.game?"INSTALLED GAME":"INSTALLED APP",10,ORANGE));
-            c.addView(AppIcons.row(this,g.title,g.pkg,20,INK));
-            if(!"unknown".equals(g.version))c.addView(text("Version "+g.version,11,MUTED));
-            LinearLayout actions=row();c.addView(actions);
-            actions.addView(button("Open",false,()->{
-                Intent launch=getPackageManager().getLaunchIntentForPackage(g.pkg);
-                if(launch!=null) try{startActivity(launch);}catch(Exception e){message("Could not open app",e.getMessage());}
-                else message("App unavailable","Refresh the app list; this app may have been removed.");
-            }));
-        }
-        if(shelfRow!=null&&count%columns>0)for(int i=count%columns;i<columns;i++) {
-            LinearLayout.LayoutParams spacer=new LinearLayout.LayoutParams(0,1,1);spacer.setMargins(dp(3),0,dp(3),0);
-            shelfRow.addView(new Space(this),spacer);
-        }
-        if(count==0) note(content,"No games found","Try Show all apps.");
-    }
     private void renderLibrary() {
         content.addView(heading("Previous mod library",29,INK));
         content.addView(button("Import a mod ZIP",true,this::pickZip));
@@ -519,7 +477,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.6\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.8\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
@@ -667,6 +625,11 @@ public final class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(result!=RESULT_OK||data==null||data.getData()==null) return;
         Uri uri=data.getData();
+        if(request==PICK_ROM_ART){
+            String selectedRom=pendingRomArtwork;
+            if(!selectedRom.isEmpty())work("Saving cover",()->{RomArtwork.importCover(this,selectedRom,uri);setTab("ROMs");return "";});
+            return;
+        }
         if(request==PICK_ROM_FOLDER) {
             if((data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) {
                 message("Read access not granted","Choose a folder Android allows Statix to read.");return;

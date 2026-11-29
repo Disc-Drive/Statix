@@ -149,6 +149,38 @@ not prove the game loaded a mod. The APK never labels a game as verified compati
 
 ## Installed library and catalog sources
 
+Home centers installed games under **Installed**, using prominent 76dp app icons
+and titles. The whole focusable tile launches its package; there is no separate
+Open button or version clutter. Jump back in and Catalog are not Home sections
+or customization options. Downloads, ROM collection and emulator summaries remain
+optional.
+
+Controller L1/R1 changes to the preceding/following bottom-navigation page,
+wrapping around the six pages. Only the initial key-down changes pages; repeats
+and key-up are consumed without additional navigation, and busy operations block
+page changes.
+
+Bottom navigation has six fixed slots and a sliding selection indicator. The old
+Games page redirects to Home, which exposes the complete installed collection.
+The overflow menu contains catalog actions only; Search is a wider labeled
+button immediately left of Refresh.
+
+Downloads query Android installation state, offering Open for installed packages
+and Update only when the downloaded APK has a higher Android version code.
+Remove APK affects the downloaded file/receipt, not the installed app.
+
+ROMs use a responsive cover grid. Cover/title taps open the emulator picker;
+folder management lives behind Folders. Artwork uses matching reviewed catalog
+covers, original-platform USA/World Libretro boxes, same-name local image
+companions or an image selected by holding a cover. Custom covers are copied
+into private app storage, keyed to document identity so rescans retain them.
+No ROM contents are changed. Unconfirmed disc systems do not receive guessed
+console artwork unless an explicit platform folder identifies it.
+
+Artwork health distinguishes confirmed missing/invalid images from temporary
+HTTP errors. Legacy failure flags are retried on upgrade, and Retry artwork in
+catalog options allows another attempt without changing the missing-art preference.
+
 Home shows installed games with app icons and launch actions, real download
 activity, and the existing customizable ROM/emulator sections. The recomp
 status selector no longer includes Installed; saved selections migrate to All.

@@ -70,6 +70,29 @@ final class RecompDownloads {
         int code;long downloaded,total;String label;
         Status(int code,String label,long downloaded,long total){this.code=code;this.label=label;this.downloaded=downloaded;this.total=total;}
     }
+    boolean isInstalled(JSONObject record){
+        String pkg=record.optString("package");if(pkg.isEmpty())return false;
+        try{
+            PackageInfo info=context.getPackageManager().getPackageInfo(pkg,Build.VERSION.SDK_INT>=28?
+                    PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES);
+            String signer=record.optString("signer");if(signer.isEmpty())return true;
+            Signature[] signatures=Build.VERSION.SDK_INT>=28&&info.signingInfo!=null?
+                    (info.signingInfo.hasMultipleSigners()?info.signingInfo.getApkContentsSigners():info.signingInfo.getSigningCertificateHistory()):info.signatures;
+            if(signatures!=null)for(Signature signature:signatures)
+                if(signer.equalsIgnoreCase(ArchiveInspector.hex(MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()))))return true;
+        }catch(Exception unavailable){}
+        return false;
+    }
+    boolean hasDownloadedUpdate(JSONObject record){
+        if(!isInstalled(record))return false;
+        try{
+            File directory=context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);if(directory==null)return false;
+            PackageInfo target=context.getPackageManager().getPackageArchiveInfo(new File(directory,record.getString("sha256")+".apk").getPath(),0);
+            PackageInfo installed=context.getPackageManager().getPackageInfo(record.getString("package"),0);
+            if(target==null||!installed.packageName.equals(target.packageName))return false;
+            return Build.VERSION.SDK_INT>=28?target.getLongVersionCode()>installed.getLongVersionCode():target.versionCode>installed.versionCode;
+        }catch(Exception unavailable){return false;}
+    }
     Status status(JSONObject record) {
         try(Cursor c=manager.query(new DownloadManager.Query().setFilterById(record.optLong("downloadId")))) {
             if(c==null||!c.moveToFirst())return new Status(DownloadManager.STATUS_FAILED,"Download unavailable",0,0);

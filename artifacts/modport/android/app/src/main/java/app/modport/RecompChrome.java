@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 /** Scroll-aware library controls. Only the game-list scroll view drives this. */
 final class RecompChrome {
     private final View header,bottom;
+    private final int headerLayoutHeight,bottomLayoutHeight;
     private final int hideDistance,showDistance;
     private final BooleanSupplier canHide;
     private final Consumer<Boolean> onChanged;
@@ -21,6 +22,8 @@ final class RecompChrome {
     RecompChrome(View header,View bottom,int hideDistance,int showDistance,
                  BooleanSupplier canHide,Consumer<Boolean> onChanged){
         this.header=header;this.bottom=bottom;this.hideDistance=hideDistance;
+        headerLayoutHeight=header.getLayoutParams().height;
+        bottomLayoutHeight=bottom==null?ViewGroup.LayoutParams.WRAP_CONTENT:bottom.getLayoutParams().height;
         this.showDistance=showDistance;this.canHide=canHide;this.onChanged=onChanged;
         header.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View v){}
@@ -83,8 +86,8 @@ final class RecompChrome {
     private static void resize(View view,int height){
         ViewGroup.LayoutParams params=view.getLayoutParams();params.height=height;view.setLayoutParams(params);
     }
-    private static void finish(View view,boolean hidden){
+    private void finish(View view,boolean hidden){
         view.setVisibility(hidden?View.GONE:View.VISIBLE);view.setAlpha(1);
-        resize(view,hidden?0:ViewGroup.LayoutParams.WRAP_CONTENT);
+        resize(view,hidden?0:view==bottom?bottomLayoutHeight:headerLayoutHeight);
     }
 }

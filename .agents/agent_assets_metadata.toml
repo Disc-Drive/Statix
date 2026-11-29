@@ -238,3 +238,31 @@ mtime_ms = 1795962481857
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/81c93dbb-122f-4e6a-8816-2c78969464a2/65698ed3-fb70-490b-9e1a-c21785170b75"
 storage_version_token = "1795962563847674"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "9kW4zQEGZF73GMmYgjfW1"
+uri = "file://generated-artifacts/modport/Statix-0.8.7-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.7 APK"
+description = "Installed downloads show Open, ROMs use an artwork grid with emulator selection, Games is removed, and bottom navigation uses fixed slots with a sliding highlight. Same application ID and signing certificate for an in-place update."
+logical_id = "4b1f004b-1197-43c3-835a-a84c7c3fc5ac"
+content_hash = "sha256:2170d9f68f921c71cfbf5c884cbd3c42d872a759f3c694dc53d40cef411dbad6"
+size = 305815
+mtime_ms = 1795965162089
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/4b1f004b-1197-43c3-835a-a84c7c3fc5ac/f463bed5-6b1e-4964-aa86-d4331104d73e"
+storage_version_token = "1795965198411123"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "us4EzPmF8RgujZKQ5PX6r"
+uri = "file://generated-artifacts/modport/Statix-0.8.8-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.8 APK"
+description = "Adds LB/RB page navigation and a centered Installed collection with large icons and clickable game tiles. Removes Jump back in and Catalog from Home. Same app ID and signing certificate for an in-place update."
+logical_id = "03ab3ee5-6e65-4cd4-ac0b-b3c1e1887876"
+content_hash = "sha256:c29f23af6c787f9214af922d483e2dc826af9fe6372904016eac5f3cdba1eec9"
+size = 161602
+mtime_ms = 1795965546709
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/03ab3ee5-6e65-4cd4-ac0b-b3c1e1887876/8f089d7a-ee29-4eb8-b89a-2fc777bc392e"
+storage_version_token = "1795965578686189"
+content_type = "application/octet-stream"

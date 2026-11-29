@@ -3,6 +3,8 @@ package app.modport;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.*;
 import org.json.*;
@@ -12,23 +14,25 @@ import java.util.Set;
 
 /** User-selected home sections, backed by live on-device state. */
 final class DashboardScreen {
-    static final String[] KEYS={"games","downloads","roms","emulators","quickActions","recomps"};
-    static final String[] LABELS={"Installed games","Download activity","ROM collection","Emulators","Quick actions","Catalog"};
+    static final String[] KEYS={"games","downloads","roms","emulators"};
+    static final String[] LABELS={"Installed","Download activity","ROM collection","Emulators"};
     private final MainActivity ui;
     private final ModStore store;
     DashboardScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
 
     void render(LinearLayout parent) {
         int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
-        LinearLayout masthead=ui.row();
-        LinearLayout intro=ui.column();
-        intro.addView(ui.heading("Library",widthDp>=600?27:25,MainActivity.INK));
+        LinearLayout masthead=ui.column();masthead.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView title=ui.heading(store.featureVisible("games")?"Installed":"Home",widthDp>=600?29:27,MainActivity.INK);
+        title.setGravity(Gravity.CENTER);masthead.addView(title);
         int installedCount=ui.gameCount();
-        intro.addView(ui.text(installedCount+(installedCount==1?" installed game":" installed games"),13,MainActivity.MUTED));
-        masthead.addView(intro,new LinearLayout.LayoutParams(0,-2,1));
+        TextView count=ui.text(installedCount+(installedCount==1?" game":" games"),13,MainActivity.MUTED);
+        count.setGravity(Gravity.CENTER);masthead.addView(count);
+        LinearLayout actions=ui.row();actions.setGravity(Gravity.CENTER);
+        actions.addView(ui.button("Refresh",false,ui::refreshGameLibrary));
         Button customize=ui.button("Customize dashboard",false,this::customize);
         customize.setContentDescription("Customize dashboard sections");
-        masthead.addView(customize);parent.addView(masthead);
+        actions.addView(customize);masthead.addView(actions);parent.addView(masthead);
         if(store.featureVisible("games"))installedGames(parent,widthDp);
         if(store.featureVisible("downloads"))downloadActivity(parent);
         int shown=0;
@@ -58,27 +62,10 @@ final class DashboardScreen {
             c.addView(ui.button("Manage emulators",false,()->ui.navigate("Emulators")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
-        if(store.featureVisible("quickActions")) {
-            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Jump back in",19,MainActivity.INK));
-            c.addView(ui.button("Choose ROM folder",false,ui::pickRomFolder));
-            c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
-            addGridCard(grid,rows,c,shown-1,columns);
-        }
-        if(store.featureVisible("recomps")){
-            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Catalog",19,MainActivity.INK));
-            Set<String> titles=new HashSet<>();
-            for(int i=0;i<store.recomps().length();i++)titles.add(RecompLibrary.key(store.recomps().optJSONObject(i)));
-            c.addView(ui.text(titles.size()+" games",13,MainActivity.MUTED));
-            c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
-            addGridCard(grid,rows,c,shown-1,columns);
-        }
         if(shown==0&&!store.featureVisible("games")&&!store.featureVisible("downloads"))
             ui.note(parent,"Your dashboard is clear","Use Customize dashboard to add a section.");
     }
     private void installedGames(LinearLayout parent,int width){
-        LinearLayout heading=ui.row();heading.setPadding(0,ui.dpSize(14),0,ui.dpSize(8));
-        heading.addView(ui.heading("Installed games",20,MainActivity.INK),new LinearLayout.LayoutParams(0,-2,1));
-        heading.addView(ui.button("Refresh",false,ui::refreshGameLibrary));parent.addView(heading);
         JSONArray games=ui.installedGameApps();LinearLayout collection=ui.column();collection.setTag("installedGameCollection");parent.addView(collection);
         if(games.length()==0){
             LinearLayout empty=ui.card(collection);
@@ -86,16 +73,37 @@ final class DashboardScreen {
             empty.addView(ui.text("Games installed on this device appear here.",13,MainActivity.MUTED));
             empty.addView(ui.button("Browse recomps",true,()->ui.navigate("Recomps")));return;
         }
-        ArrayList<LinearLayout> rows=new ArrayList<>();int columns=width>=900?3:width>=600?2:1;
-        for(int i=0;i<Math.min(12,games.length());i++){
+        int columns=width>=900?3:width>=600?2:1;
+        int tileWidth=Math.min(280,(Math.min(width-44,960)-columns*12)/columns);
+        LinearLayout row=null;
+        for(int i=0;i<games.length();i++){
             JSONObject game=games.optJSONObject(i);String pkg=game.optString("package");
+            if(i%columns==0){row=ui.row();row.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.TOP);collection.addView(row);}
             LinearLayout tile=sectionCard();tile.setTag("installed:"+pkg);
-            tile.addView(AppIcons.row(ui,game.optString("name"),pkg,17,MainActivity.INK));
-            tile.addView(ui.text(game.optString("version"),12,MainActivity.MUTED));
-            tile.addView(ui.button("Open",false,()->ui.openInstalledGame(pkg)));
-            addGridCard(collection,rows,tile,i,columns);
+            tile.setPadding(ui.dpSize(16),ui.dpSize(20),ui.dpSize(16),ui.dpSize(18));tile.setGravity(Gravity.CENTER);
+            LinearLayout identity=AppIcons.row(ui,game.optString("name"),pkg,22,MainActivity.INK);
+            identity.setOrientation(LinearLayout.VERTICAL);identity.setGravity(Gravity.CENTER);
+            identity.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(ui.dpSize(76),ui.dpSize(76)));
+            TextView label=(TextView)identity.getChildAt(1);label.setGravity(Gravity.CENTER);label.setMinLines(2);label.setMaxLines(2);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(-1,-2);nameParams.topMargin=ui.dpSize(12);label.setLayoutParams(nameParams);
+            tile.addView(identity);
+            tile.setFocusable(true);tile.setClickable(true);tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            tile.setContentDescription("Open "+game.optString("name"));
+            tile.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());
+                }
+            });
+            tile.setOnClickListener(v->{if(!ui.isWorking())ui.openInstalledGame(pkg);});
+            tile.setOnFocusChangeListener((v,focused)->{
+                android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,12);
+                if(focused)background.setStroke(ui.dpSize(2),MainActivity.ORANGE);
+                tile.setBackground(background);
+            });
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(ui.dpSize(tileWidth),-2);
+            params.setMargins(ui.dpSize(6),ui.dpSize(8),ui.dpSize(6),ui.dpSize(14));row.addView(tile,params);
         }
-        collection.addView(ui.button("All installed games",false,()->ui.navigate("Games")));
     }
     private void downloadActivity(LinearLayout parent){
         LinearLayout card=ui.card(parent);card.setTag("dashboardDownloads");

@@ -66,6 +66,7 @@ final class RomScanner {
             label=c.getString(0);
         }
         JSONArray roms=new JSONArray();
+        Map<String,String> companionArt=new HashMap<>();
         Set<String> seenFolders=new HashSet<>(),seenFiles=new HashSet<>();
         ArrayDeque<Folder> queue=new ArrayDeque<>();queue.add(new Folder(rootId,"",0));
         int documents=0,folders=0,warnings=0,archives=0;
@@ -96,6 +97,9 @@ final class RomScanner {
                         continue;
                     }
                     String system=systemFor(name);
+                    if(name.matches("(?i).*\\.(png|jpg|jpeg|webp)$"))
+                        companionArt.put(path.replaceFirst("(?i)\\.[^.]+$","").toLowerCase(Locale.ROOT),
+                                DocumentsContract.buildDocumentUriUsingTree(tree,id).toString());
                     if(system==null||!seenFiles.add(id)) continue;
                     boolean archive=system.startsWith("Archive");
                     if(archive)archives++;
@@ -109,6 +113,11 @@ final class RomScanner {
                 if(folder.depth==0) throw new IOException("Could not read the ROM folder. Nothing in your previous scan was replaced. "+error.getMessage(),error);
                 warnings++;
             }
+        }
+        for(int i=0;i<roms.length();i++){
+            JSONObject rom=roms.getJSONObject(i);
+            String art=companionArt.get(rom.getString("path").replaceFirst("(?i)\\.[^.]+$","").toLowerCase(Locale.ROOT));
+            if(art!=null)rom.put("artworkUri",art);
         }
         return new JSONObject().put("uri",tree.toString()).put("label",label==null?"ROM folder":label)
                 .put("roms",roms).put("scannedAt",System.currentTimeMillis()).put("folders",folders)
