@@ -84,3 +84,17 @@ mtime_ms = 1795908637823
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b33fbe55-f55a-4d70-a04b-b33b1712a6e0/93236eef-c499-4920-98bb-6bd543754d7b"
 storage_version_token = "1795908656519158"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "nJ7Kobh1DIGhnvHt1Cr0a"
+uri = "file://generated-artifacts/modport/Modport-0.7.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.7.0 — Android APK"
+description = "Clearer selectors, real download/rating sorting, requirements filters, and remembered browsing preferences. Install over 0.6.0."
+logical_id = "3832199f-2f70-4b21-86b5-6171836faa95"
+content_hash = "sha256:478ee95ebd96296d735986fcab0aa45c1842f7ab3f0ccc3e31d88101326b642e"
+size = 99702
+mtime_ms = 1795912831303
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/3832199f-2f70-4b21-86b5-6171836faa95/9d17e7cb-2be6-45e2-ae38-eca312f91f38"
+storage_version_token = "1795912841042572"
+content_type = "application/octet-stream"

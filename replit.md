@@ -53,10 +53,11 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Visual redesigns must target the native APK, not the website or canvas mockups. The user wants an experience like DroidPorts and Recompa.
 - Offer dark mode; default to dark with a saved light appearance option.
 - The user wants a premium, uncluttered feel like Recompa.
+- Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Saved light appearance changes the content palette, not the dark framework dialog theme. Native chooser rows need matched dark backgrounds and light text, including selected/focused rows.
 
 ## Pointers
 

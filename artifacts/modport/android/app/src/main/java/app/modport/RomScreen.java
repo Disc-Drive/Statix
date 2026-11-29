@@ -60,7 +60,12 @@ final class RomScreen {
         TreeSet<String> systems=new TreeSet<>();
         for(JSONObject rom:allRoms())systems.add(rom.optString("system"));
         ArrayList<String> labels=new ArrayList<>();labels.add("All systems");labels.addAll(systems);
-        Spinner filter=ui.spinner(labels);parent.addView(filter);
+        LinearLayout systemFilter=ui.column();
+        TextView systemLabel=ui.text("FILTER BY SYSTEM",10,MainActivity.MUTED);
+        systemLabel.setPadding(ui.dpSize(2),ui.dpSize(8),0,ui.dpSize(2));
+        systemFilter.addView(systemLabel);
+        Spinner filter=ui.spinner(labels);filter.setContentDescription("Filter ROM library by system");
+        systemFilter.addView(filter);parent.addView(systemFilter);
         results=ui.column();parent.addView(results);
         filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             public void onNothingSelected(AdapterView<?> p){}

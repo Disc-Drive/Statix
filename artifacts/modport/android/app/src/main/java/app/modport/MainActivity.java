@@ -265,7 +265,9 @@ public final class MainActivity extends Activity {
             JSONObject entry=entries.optJSONObject(i);
             if(entry!=null&&entry.optJSONObject("art")!=null){allLackArtwork=false;break;}
         }
-        if(entries.length()==0||allLackArtwork)RecompScreen.refresh(this,store);
+        JSONObject first=entries.optJSONObject(0);
+        boolean lacksBrowseData=first!=null&&!first.has("downloads");
+        if(entries.length()==0||allLackArtwork||lacksBrowseData)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
         tab=destination;render();
@@ -429,19 +431,75 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Modport 0.6.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.7.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
-        Spinner s=new Spinner(this);
-        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,items) {
+        Spinner s=new Spinner(this,Spinner.MODE_DIALOG);
+        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,items) {
+            private void style(View view,int position,ViewGroup parent,boolean chooser) {
+                if(!(view instanceof TextView))return;
+                TextView text=(TextView)view;
+                text.setTextColor(chooser?WHITE:INK);text.setTextSize(chooser?16:14);
+                text.setPadding(chooser?dp(18):dp(12),chooser?dp(13):dp(8),chooser?dp(18):dp(38),chooser?dp(13):dp(8));
+                text.setSingleLine(true);text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                if(chooser) {
+                    boolean selected=position==s.getSelectedItemPosition();
+                    text.setText((selected?"✓  ":"  ")+items.get(position));
+                    android.graphics.drawable.StateListDrawable rowState=new android.graphics.drawable.StateListDrawable();
+                    rowState.addState(new int[]{android.R.attr.state_activated},
+                            new android.graphics.drawable.ColorDrawable(Color.rgb(55,68,78)));
+                    rowState.addState(new int[]{android.R.attr.state_checked},
+                            new android.graphics.drawable.ColorDrawable(Color.rgb(55,68,78)));
+                    rowState.addState(new int[]{android.R.attr.state_selected},
+                            new android.graphics.drawable.ColorDrawable(Color.rgb(55,68,78)));
+                    rowState.addState(new int[]{},new android.graphics.drawable.ColorDrawable(NAVY));
+                    text.setBackground(rowState);text.setMinHeight(dp(48));
+                }
+            }
             @Override public View getView(int position,View convertView,ViewGroup parent) {
                 View view=super.getView(position,convertView,parent);
-                if(view instanceof TextView) ((TextView)view).setTextColor(INK);
+                style(view,position,parent,parent instanceof ListView);
+                return view;
+            }
+            @Override public View getDropDownView(int position,View convertView,ViewGroup parent) {
+                View view=super.getDropDownView(position,convertView,parent);
+                style(view,position,parent,true);
                 return view;
             }
         };
-        s.setAdapter(adapter); s.setMinimumHeight(dp(48)); s.setBackground(rounded(SURFACE,10)); return s;
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        s.setAdapter(adapter);s.setMinimumHeight(dp(48));
+        String field="Select an option";
+        if(items.contains("All systems"))field="System";
+        else if(items.contains("Dark")&&items.contains("Light"))field="Appearance";
+        s.setPrompt(field);s.setContentDescription(field);
+        s.setBackground(new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override public void draw(android.graphics.Canvas canvas) {
+                android.graphics.Rect b=getBounds();float r=dp(10);
+                paint.setColor(SURFACE);canvas.drawRoundRect(b.left,b.top,b.right,b.bottom,r,r,paint);
+                boolean focused=s.hasFocus();
+                paint.setColor(focused?ORANGE:LINE);paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(focused?2:1));
+                float inset=dpSize(focused?1:0.5f);
+                canvas.drawRoundRect(b.left+inset,b.top+inset,b.right-inset,b.bottom-inset,r,r,paint);
+                paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(INK);
+                float x=b.right-dp(17),y=b.centerY();
+                android.graphics.Path arrow=new android.graphics.Path();arrow.moveTo(x-dp(5),y-dp(2));
+                arrow.lineTo(x+dp(5),y-dp(2));arrow.lineTo(x,y+dp(3));arrow.close();canvas.drawPath(arrow,paint);
+            }
+            @Override public void setAlpha(int alpha) {}
+            @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
+            @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+        });
+        s.setPopupBackgroundDrawable(rounded(SURFACE,12));
+        s.setOnFocusChangeListener((view,focused)->{
+            android.graphics.drawable.Drawable background=view.getBackground();
+            if(background!=null)background.invalidateSelf();
+            view.invalidate();
+        });
+        return s;
     }
     private LinearLayout dialogBody() {
         LinearLayout body=column(); body.setPadding(dp(22),dp(8),dp(22),dp(12)); return body;

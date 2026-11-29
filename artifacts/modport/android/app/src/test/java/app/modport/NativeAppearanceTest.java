@@ -25,6 +25,7 @@ public class NativeAppearanceTest {
     File output;
     @Before public void seed() throws Exception {
         context=RuntimeEnvironment.getApplication();
+        context.getSharedPreferences("recomp_browser",0).edit().clear().commit();
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",
                 new String[]{"arm64-v8a","armeabi-v7a"});
         Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
@@ -57,7 +58,10 @@ public class NativeAppearanceTest {
                     .put("version","v1.0").put("repo","author/game"+i).put("art",new JSONObject()));
         }
         // An explicit empty art object keeps fixture-only rendering from triggering a catalog refresh.
-        for(int i=0;i<entries.length();i++)if(!entries.getJSONObject(i).has("art"))entries.getJSONObject(i).put("art",new JSONObject());
+        for(int i=0;i<entries.length();i++){
+            if(!entries.getJSONObject(i).has("art"))entries.getJSONObject(i).put("art",new JSONObject());
+            if(!entries.getJSONObject(i).has("downloads"))entries.getJSONObject(i).put("downloads",-1);
+        }
         store.state.put("recomps",entries).put("recompFetchedAt",System.currentTimeMillis());store.save();
     }
     @Test public void landscapeScreensRenderRealNativeViews() throws Exception {

@@ -24,6 +24,15 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- Recomp browsing has labeled platform, build-type, device-requirements, and sort
+  selectors with visible arrows, selection indicators and controller focus.
+  Search and selections survive navigation and can be reset together.
+- Ordering supports source-reported fork download counts, community ratings
+  (with vote counts), release date, name, and declared device requirements.
+  Filtering and sorting happen across the whole catalog before pagination.
+  Missing statistics stay unknown, rather than receiving invented scores.
+- Requirements distinguish matching Android/CPU declarations, incomplete data,
+  and known mismatches. They do not claim measured performance on the handheld.
 - New recomp downloads automatically verify SHA-256, APK package identity, and
   the signer when provided before opening Android's installer. If Modport is not
   yet allowed to install apps, it opens Android's permission page and continues

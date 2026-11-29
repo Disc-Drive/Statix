@@ -39,6 +39,14 @@ final class RecompCatalog {
                 String key=port.optString("id")+"#"+repo;
                 if(!seen.add(key))continue;
                 String platform=port.optString("original_platform","Other");
+                // Popularity belongs to this build/fork, not every sibling build.
+                long downloads=fork.has("downloads")?fork.optLong("downloads",-1):
+                        forks.length()==1?port.optLong("downloads",-1):-1;
+                JSONObject rating=fork.optJSONObject("rating");
+                if(rating==null&&forks.length()==1)rating=port.optJSONObject("rating");
+                int ratingCount=rating==null?0:Math.max(0,rating.optInt("n"));
+                double average=rating==null?-1:rating.optDouble("avg",-1);
+                if(ratingCount==0||!Double.isFinite(average)||average<0||average>5){average=-1;ratingCount=0;}
                 JSONObject entry=new JSONObject().put("id",key)
                         .put("name",port.optString("game",port.optString("name",repo)))
                         .put("portName",port.optString("name",repo))
@@ -48,6 +56,7 @@ final class RecompCatalog {
                         .put("signer",fork.optString("signer_sha256","").toLowerCase(Locale.ROOT))
                         .put("version",release.optString("tag",""))
                         .put("publishedAt",release.optString("published_at",""))
+                        .put("downloads",Math.max(-1,downloads)).put("rating",average).put("ratingCount",ratingCount)
                         .put("art",port.optJSONObject("art")==null?new JSONObject():port.getJSONObject("art"))
                         .put("url",url).put("sha256",sha).put("size",asset.optLong("size",-1))
                         .put("assetName",asset.getString("name"))
