@@ -1,6 +1,7 @@
 package app.modport;
 
 import org.json.JSONObject;
+import java.io.*;
 import java.util.*;
 
 /** English presentation overrides. Artwork is opt-in after checking the actual image. */
@@ -8,6 +9,12 @@ final class EnglishCatalog {
     private static final Map<String,String> TITLES=new HashMap<>();
     private static final Map<String,String> COVERS=new HashMap<>();
     static {
+        // Reviewed image URLs are pinned, not taken from a changing regional default.
+        try(InputStream input=EnglishCatalog.class.getResourceAsStream("/english-covers.properties")){
+            if(input==null)throw new IOException("Missing English artwork registry");
+            Properties reviewed=new Properties();reviewed.load(input);
+            for(String game:reviewed.stringPropertyNames())COVERS.put(game,reviewed.getProperty(game));
+        }catch(IOException error){throw new ExceptionInInitializerError(error);}
         TITLES.put("gen1recomp","Pokémon Red & Blue");
         TITLES.put("gen2recomped","Pokémon Gold & Silver");
         TITLES.put("devilutionx","Diablo & Hellfire");

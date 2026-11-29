@@ -131,9 +131,13 @@ final class Artwork {
     }
     static boolean portrait(Bitmap bitmap){return bitmap.getHeight()>bitmap.getWidth();}
     private static void showBitmap(ImageView image,Bitmap bitmap,String kind){
-        if(bitmap==null||("cover".equals(kind)&&!portrait(bitmap))){
+        if(bitmap==null){
             image.setContentDescription("cover".equals(kind)?"Portrait cover unavailable":"Artwork unavailable");return;
         }
+        // English GB/N64/CD boxes can be square or wide. Keep the portrait frame,
+        // but fit the whole verified cover instead of hiding it or cropping its title.
+        if("cover".equals(kind))image.setScaleType(portrait(bitmap)
+                ?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);
         image.setImageBitmap(bitmap);
     }
     private static void fetchImage(String raw,File destination) throws Exception {

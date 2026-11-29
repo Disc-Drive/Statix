@@ -91,7 +91,7 @@ public class RecompFeaturesTest {
         assertEquals(200,image.getDrawable().getIntrinsicWidth());assertEquals(300,image.getDrawable().getIntrinsicHeight());
         portrait.recycle();landscape.recycle();
     }
-    @Test public void invalidPortraitDoesNotFallBackToUnverifiedRegionalArt() throws Exception {
+    @Test public void verifiedWideBoxArtFitsPortraitFramesWithoutUsingRegionalAlternates() throws Exception {
         JSONObject record=entry().put("gameId","007-project-russia");
         String primary="https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3dlt.jpg";
         String alternate="https://cdn2.steamgriddb.com/grid/unverified-region.png";
@@ -102,10 +102,25 @@ public class RecompFeaturesTest {
         cache.put(primary,wide);cache.put(alternate,tall);
         ImageView cover=new ImageView(context),hero=new ImageView(context);
         Artwork.bind(cover,record,"cover");Artwork.bind(hero,record,"hero");
-        assertFalse(cover.getDrawable() instanceof android.graphics.drawable.BitmapDrawable);
-        assertEquals("Portrait cover unavailable",cover.getContentDescription());
+        assertSame(wide,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
+        assertEquals(ImageView.ScaleType.FIT_CENTER,cover.getScaleType());
         assertSame(wide,((android.graphics.drawable.BitmapDrawable)hero.getDrawable()).getBitmap());
         cache.remove(primary);cache.remove(alternate);wide.recycle();tall.recycle();
+    }
+    @Test public void verifiedSquareBoxArtIsVisibleAndTallArtResetsItsScaleType() throws Exception {
+        JSONObject record=entry().put("gameId","gen1recomp");
+        String url=Artwork.source(record,"cover");
+        android.graphics.Bitmap square=android.graphics.Bitmap.createBitmap(30,30,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Bitmap tall=android.graphics.Bitmap.createBitmap(20,30,android.graphics.Bitmap.Config.ARGB_8888);
+        android.util.LruCache<String,android.graphics.Bitmap> cache=org.robolectric.util.ReflectionHelpers.getStaticField(Artwork.class,"MEMORY");
+        ImageView cover=new ImageView(context);
+        cache.put(url,square);Artwork.bind(cover,record,"cover");
+        assertSame(square,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
+        assertEquals(ImageView.ScaleType.FIT_CENTER,cover.getScaleType());
+        cache.put(url,tall);Artwork.bind(cover,record,"cover");
+        assertSame(tall,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
+        assertEquals(ImageView.ScaleType.CENTER_CROP,cover.getScaleType());
+        cache.remove(url);square.recycle();tall.recycle();
     }
     @Test public void catalogDatesAndNumbersStayEnglishOnASpanishDevice() throws Exception {
         java.util.Locale previous=java.util.Locale.getDefault();
