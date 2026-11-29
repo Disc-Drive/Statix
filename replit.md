@@ -46,6 +46,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Do not describe browser library changes as installation on a physical device.
 - Recomp browsing combines Recompa, Recompedia's Android listings, DroidPorts and OpenPortsGames' Android games. Keep source attribution, reject duplicate games/builds, and preserve distinct original platforms, editions and author builds.
 - Home is the installed-game library and download/activity dashboard, not an arbitrary featured-game page. Installed games are reached there rather than through an Installed option in the recomp filters. Keep dashboard customization.
+- Home's Installed collection and game count exclude emulator apps, even when Android labels them as games. Honor the user's emulator shortcuts and known emulator package identities; do not classify by display-name words. Unflagged games with known recomp/download packages still belong on Home. Keep emulators available in their dedicated section.
 - There is no separate Games page. Home must expose the full installed collection, not a capped preview that requires that old page.
 - Home centers the installed collection beneath the header "Installed", with large app icons and prominent titles in a horizontally scrolling, recycled shelf. Each entire tile launches its game; do not add a separate Open button. Jump back in and the Home Catalog section are removed, including their customization options.
 - Left/right controller bumpers (L1/R1) cycle backward/forward through bottom navigation pages, wrapping at the ends. Handle each press once; held repeats and releases must not skip pages.
@@ -59,6 +60,8 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 ## User preferences
 
 - Keep app icons prominent for installed apps and emulators. The Recomp carousel contains only complete portrait box art: no text, letter badges, extra app icons or platform captions inside its tiles. Show the selected game's full title centered above the carousel for readability, updating it with controller focus, touch browsing and restored selection. Keep rounded corners on the complete image.
+- The exception to cover-only tiles is a small Installed badge over the artwork, based on actual installed packages (including alternate builds), never merely downloaded APKs or receipts. Refresh and clear it when package state changes without resetting carousel position.
+- Recomp details expose only the source Project page link. Do not add Recompa, OpenPorts Games or other catalog/setup-page links to the detail UI; retain catalog provenance and download-resolution data internally.
 - ENGLISH ONLY, including recomp names, artwork, catalog labels, dates, and cached data. Unknown artwork must not be assumed to be English.
 - Remove the entire "Device check: Meets requirements. Android and CPU architecture only; not a performance rating." message. Do not replace it with another disclaimer or explanation.
 - Use portrait cover art. Recomp details keep the cover fixed on the left while the description and other details scroll independently on the right.

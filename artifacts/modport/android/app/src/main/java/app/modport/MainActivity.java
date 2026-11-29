@@ -346,14 +346,16 @@ public final class MainActivity extends Activity {
     Set<String> installedPackages() {
         Set<String> packages=new HashSet<>();
         for(Game game:games)packages.add(game.pkg);
+        for(PackageInfo info:getPackageManager().getInstalledPackages(0))packages.add(info.packageName);
         return packages;
     }
     boolean isWorking() {return busy;}
     void showError(String error) {message("Could not complete",error);}
-    int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
+    private boolean isHomeGame(Game game){return game.game&&!Emulation.isEmulator(game.pkg,store.emulators());}
+    int gameCount() {int count=0;for(Game g:games)if(isHomeGame(g))count++;return count;}
     JSONArray installedGameApps(){
         JSONArray result=new JSONArray();
-        for(Game game:games)if(game.game)try{
+        for(Game game:games)if(isHomeGame(game))try{
             result.put(new JSONObject().put("name",game.title).put("package",game.pkg).put("version",game.version));
         }catch(JSONException impossible){throw new IllegalStateException(impossible);}
         return result;
@@ -507,7 +509,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.12\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.13\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

@@ -14,8 +14,13 @@ final class HorizontalGameShelf extends RecyclerView {
     static final class Item {
         final String id,name,pkg,subtitle;
         final JSONObject artwork;
+        final boolean installed;
         Item(String id,String name,String pkg,String subtitle,JSONObject artwork){
+            this(id,name,pkg,subtitle,artwork,false);
+        }
+        Item(String id,String name,String pkg,String subtitle,JSONObject artwork,boolean installed){
             this.id=id;this.name=name;this.pkg=pkg;this.subtitle=subtitle;this.artwork=artwork;
+            this.installed=installed;
         }
     }
     private final MainActivity ui;
@@ -63,7 +68,7 @@ final class HorizontalGameShelf extends RecyclerView {
     void replace(List<Item> next){
         if(isComputingLayout()){post(()->replace(next));return;}
         boolean same=next.size()==items.size();
-        if(same)for(int i=0;i<next.size();i++)if(!next.get(i).id.equals(items.get(i).id)){same=false;break;}
+        if(same)for(int i=0;i<next.size();i++)if(!sameContent(next.get(i),items.get(i))){same=false;break;}
         if(same)return;
         String focused=items.isEmpty()?"":items.get(Math.min(cursor,items.size()-1)).id;
         List<Item> previous=items;List<Item> copy=new ArrayList<>(next);
@@ -71,7 +76,7 @@ final class HorizontalGameShelf extends RecyclerView {
             public int getOldListSize(){return previous.size();}
             public int getNewListSize(){return copy.size();}
             public boolean areItemsTheSame(int a,int b){return previous.get(a).id.equals(copy.get(b).id);}
-            public boolean areContentsTheSame(int a,int b){return areItemsTheSame(a,b);}
+            public boolean areContentsTheSame(int a,int b){return sameContent(previous.get(a),copy.get(b));}
         });
         items=copy;for(Item item:items)stableIds.computeIfAbsent(item.id,key->nextId++);
         cursor=Math.min(cursor,Math.max(0,items.size()-1));
@@ -79,6 +84,9 @@ final class HorizontalGameShelf extends RecyclerView {
         pending=-1;difference.dispatchUpdatesTo(adapter);emitSelection();
     }
     int itemCount(){return items.size();}
+    private boolean sameContent(Item a,Item b){
+        return a.id.equals(b.id)&&a.name.equals(b.name)&&a.pkg.equals(b.pkg)&&a.subtitle.equals(b.subtitle)&&a.installed==b.installed;
+    }
     void setItemTagPrefix(String prefix){itemTagPrefix=prefix;}
     void setSecondaryAction(Consumer<Item> action){secondaryAction=action;}
     Bundle saveSession(){
@@ -190,12 +198,14 @@ final class HorizontalGameShelf extends RecyclerView {
                 card.title.setText(item.name);card.subtitle.setText(item.subtitle);
                 card.subtitle.setVisibility(item.subtitle.isEmpty()?View.GONE:View.VISIBLE);
             }
-            card.tile.setContentDescription((covers?"":"Open ")+item.name+(item.subtitle.isEmpty()?"":", "+item.subtitle)+(covers?", details":""));
+            card.tile.setContentDescription((covers?"":"Open ")+item.name+(item.subtitle.isEmpty()?"":", "+item.subtitle)+
+                    (covers&&item.installed?", installed":"")+(covers?", details":""));
             if("emulator:".equals(itemTagPrefix)&&"Not installed".equals(item.subtitle))
                 card.tile.setContentDescription(item.name+", not installed. Manage shortcut");
             card.tile.setLongClickable(secondaryAction!=null);
             if(covers){
                 Artwork.bind(card.image,item.artwork,"cover");
+                ((CoverView)card.image).setInstalled(item.installed);
             }else{
                 card.image.setImageDrawable(null);
                 try{card.image.setImageDrawable(ui.getPackageManager().getApplicationIcon(item.pkg));}

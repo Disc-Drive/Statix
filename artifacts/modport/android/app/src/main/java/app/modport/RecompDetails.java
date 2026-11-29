@@ -177,8 +177,6 @@ final class RecompDetails {
                 parent.addView(ui.button("Check for Android APK",true,()->ui.work("Checking author releases",()->{
                     downloads.resolveRelease(selectedBuild);ui.runOnUiThread(this::renderBuild);return "";
                 })));
-            if(!page.isEmpty())parent.addView(ui.button("Setup guide",false,()->openProject(page)));
-            else if(!repo.isEmpty())parent.addView(ui.button("Project page",false,()->openProject(repo)));
         }else if(existing!=null) {
             parent.addView(ui.button("In Downloads · open downloads",true,()->{
                 dialog.dismiss();ui.navigate("Downloads");
@@ -249,12 +247,6 @@ final class RecompDetails {
         String repo=selectedBuild.optString("repo","");
         if(!repo.isEmpty())section.addView(ui.text(repo,13,MainActivity.INK));
         if(!repo.isEmpty())section.addView(ui.button("Project page",false,()->openProject(repo)));
-        JSONArray references=selectedBuild.optJSONArray("catalogs");
-        if(references!=null)for(int i=0;i<references.length();i++){
-            JSONObject ref=references.optJSONObject(i);if(ref==null||ref.optString("url").isEmpty())continue;
-            String url=ref.optString("url");
-            section.addView(ui.button(ref.optString("name","Catalog listing"),false,()->openProject(url)));
-        }
     }
 
     private LinearLayout section(String title) {

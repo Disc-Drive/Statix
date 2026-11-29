@@ -71,6 +71,7 @@ final class RecompScreen {
     }
     void refreshInstalledPackages() {
         installedPackages=new HashSet<>(ui.installedPackages());
+        if(shelf!=null){List<RecompLibrary.Game> games=selectGames();shelf.replace(shelfItems(games));updateInventory(games.size());}
     }
 
     void render(LinearLayout parent) {
@@ -273,7 +274,7 @@ final class RecompScreen {
     private List<HorizontalGameShelf.Item> shelfItems(List<RecompLibrary.Game> games){
         List<HorizontalGameShelf.Item> items=new ArrayList<>();
         for(RecompLibrary.Game game:games)items.add(new HorizontalGameShelf.Item(game.id,game.name,game.entry.optString("package"),
-                game.entry.optString("platform")+(RecompLibrary.installed(game,installedPackages)?" · Installed":""),game.entry));
+                game.entry.optString("platform"),game.entry,RecompLibrary.installed(game,installedPackages)));
         return items;
     }
     private void renderShelf(List<RecompLibrary.Game> games,RecompLibrary.Game selected){

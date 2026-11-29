@@ -102,7 +102,12 @@ public class EmulationTest {
     @Test public void missingEmulatorCanBeManagedWithoutLaunchingIt() throws Exception {
         store.emulators().put(PKG);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Emulators");
-        View root=activity.findViewById(android.R.id.content);assertNotNull(findText(root,"Not installed"));
+        View root=activity.findViewById(android.R.id.content);
+        for(int i=0;i<2;i++){
+            root.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));
+            root.layout(0,0,1920,1080);Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertNotNull(findText(root,"Not installed"));
         findText(root,"Manage").performClick();
         AlertDialog manage=ShadowAlertDialog.getLatestAlertDialog();
         manage.getListView().performItemClick(manage.getListView().getChildAt(0),0,0);

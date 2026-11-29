@@ -30,6 +30,22 @@ final class Emulation {
         }
         apps.sort(Comparator.comparing(app->app.name.toLowerCase(Locale.ROOT)));return apps;
     }
+    /** Android often marks emulator apps as games; user-assigned shortcuts take priority. */
+    static boolean isEmulator(String pkg,JSONArray shortcuts){
+        for(int i=0;i<shortcuts.length();i++)if(pkg.equals(shortcuts.optString(i)))return true;
+        String normalized=pkg.toLowerCase(Locale.ROOT);
+        String[] families={"com.retroarch","org.dolphinemu.dolphinemu","org.dolphinemu.mmjr","org.mm.jr",
+                "com.github.stenzek.duckstation","org.duckstation.duckstation","org.ppsspp.ppsspp","org.ppsspp.ppssppgold",
+                "xyz.aethersx2.android","xyz.aethersx2.alpha","com.virtualapplications.play",
+                "org.mupen64plusae.v3.fzurita","paulscode.android.mupen64plus","com.dsemu.drastic",
+                "me.magnum.melonds","org.citra.citra_emu","org.azahar.azahar_emu","io.github.lime3ds.android",
+                "org.vita3k.emulator","info.cemu.cemu","org.yuzu.yuzu_emu","dev.suyu.suyu_emu",
+                "org.sudachi.sudachi_emu","org.ryujinx.android","com.epsxe.epsxe","com.emulator.fpse",
+                "com.explusalpha.snes9xplus","com.explusalpha.gbaemu","com.explusalpha.gbcemu",
+                "com.explusalpha.nesemu","com.explusalpha.md"};
+        for(String family:families)if(normalized.equals(family)||normalized.startsWith(family+".")||normalized.startsWith(family+"_"))return true;
+        return false;
+    }
     List<App> savedApps() {
         Map<String,App> installed=new HashMap<>();
         for(App app:installedApps(context))installed.put(app.pkg,app);

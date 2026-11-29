@@ -322,3 +322,17 @@ mtime_ms = 1795976299480
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/76cb0e26-82d5-4188-9c62-d59eff9ab01b/2f7b286a-f275-4030-acbd-d25bb47d8d4e"
 storage_version_token = "1795976318801319"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "2z4LHoR0OtTpcH_u5Zz7D"
+uri = "file://generated-artifacts/modport/Statix-0.8.13-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.13 APK"
+description = "Installed badges on recomp covers, project-only detail links, and a games-only Home collection that excludes emulators. Install over your current version to retain settings and data."
+logical_id = "4222d1ee-0355-49e7-be19-3847fe669fb7"
+content_hash = "sha256:4bdd70c89137d2899bcf43813fe9d36bffa1718bbaf7dc97f622c1612e43c8ad"
+size = 2691785
+mtime_ms = 1795977492508
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/4222d1ee-0355-49e7-be19-3847fe669fb7/71191c65-c9a0-4e97-81b4-1fd95e3da2c4"
+storage_version_token = "1795977504252252"
+content_type = "application/octet-stream"

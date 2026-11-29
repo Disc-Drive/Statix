@@ -188,8 +188,16 @@ text, monogram badges, extra app icons or platform captions inside the tile.
 The selected game's full wrapping title is centered above the carousel and
 tracks controller focus, touch browsing and task-restored selection. Transparent
 tile backgrounds leave only artwork visible; the focused tile keeps its outline.
+Installed games show a compact Installed badge over the fitted artwork. This
+uses actual package presence across the game's builds, not download receipts.
+In-place status changes rebind the badge without changing tile dimensions or
+carousel position. Detail covers do not inherit the carousel's badge.
 Portrait sizing stays within the viewport. Home Installed keeps its existing
 prominent app icons and titles.
+
+Recomp details link only to the source Project page. Catalog reference buttons
+and setup-page links are not shown; their metadata remains available internally
+for provenance and APK resolution.
 
 Downloads query Android installation state, offering Open for installed packages
 and Update only when the downloaded APK has a higher Android version code.
@@ -201,6 +209,10 @@ a separate Open button. Manage and long-press expose shortcut removal; missing
 apps are marked Not installed and remain removable without claiming to launch.
 The active task preserves emulator carousel position across page changes, sleep
 and Android task restoration, just as it does for Home Installed and Recomps.
+Home's Installed collection and count exclude selected emulator packages and
+recognized emulator families, including apps Android categorizes as games.
+Identification uses package identities, never display-name keywords; known
+unflagged recomp games remain included.
 ROMs is no longer a page, Home section, customization option or Settings entry.
 Old ROM-page destinations redirect to Emulators. Previously saved ROM metadata,
 folder permissions and files are retained; the old collection is not populated
