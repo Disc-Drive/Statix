@@ -59,3 +59,6 @@ Thumbs.db
 /artifacts/modport/android/build/
 /artifacts/modport/android/local.properties
 /artifacts/modport/public/downloads/
+
+# Separate Android-only Git checkout; managed and pushed independently.
+/statix-android/
