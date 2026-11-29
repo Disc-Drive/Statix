@@ -25,10 +25,9 @@
 ## Made for handhelds
 
 - **Recomp catalogs.** Browse multiple catalogs, search by game or platform, and choose between available builds without duplicate game cards.
-- **Cover-first navigation.** Large portrait artwork, a centered game title, and sideways browsing with touch or a controller.
+- **Large portrait artwork** Centered game titles, and sideways browsing with touch or a controller.
 - **Your installed games.** Home keeps playable games together. Select a card to launch; installed titles are also marked in the catalog.
 - **Downloads and installation.** Download APKs from project releases and continue into Android's installer.
-- **Keep your preferences.** Favorites, saved sorting, dark and light appearances, and dashboard options.
 
 L1 and R1 switch between pages.
 
@@ -39,7 +38,6 @@ L1 and R1 switch between pages.
 1. [Download Statix 0.8.14](https://github.com/Disc-Drive/Statix/releases/download/v0.8.14/Statix.apk) on your android handheld.
 2. Open the APK and allow your browser or file manager to install apps if Android asks.
 3. Install Statix
-4. Open Recomps to browse the catalog and choose a game.
 
 **Requires Android 8.0 or newer.** This is a debug-signed preview build, not a Play Store release.
 
