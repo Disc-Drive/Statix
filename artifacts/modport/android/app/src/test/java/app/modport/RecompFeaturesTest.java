@@ -24,6 +24,7 @@ public class RecompFeaturesTest {
     static final String SHA="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     @Before public void setup() throws Exception {
         context=RuntimeEnvironment.getApplication();
+        context.getSharedPreferences("recomp_browser",0).edit().clear().commit();
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
@@ -53,6 +54,67 @@ public class RecompFeaturesTest {
         assertEquals("com.author.game",entry.getString("package"));
         assertEquals("v1",entry.getString("version"));
         assertEquals("https://cdn2.steamgriddb.com/grid/example.png",entry.getJSONObject("art").getString("cover"));
+    }
+    @Test public void catalogLabelsStayEnglishRegardlessOfUpstreamTranslations() throws Exception {
+        JSONObject index=catalog(),port=index.getJSONArray("ports").getJSONObject(0);
+        port.put("original_platform","other").put("name","Test Game para Android")
+                .put("i18n",new JSONObject().put("es",new JSONObject().put("description","Requiere tu juego.")));
+        index.getJSONArray("platforms").put(new JSONObject().put("id","other").put("name","Otra"));
+        JSONObject record=RecompCatalog.parse(index.toString()).getJSONObject(0);
+        assertEquals("Other",record.getString("platform"));
+        assertEquals("Test Game for Android",record.getString("portName"));
+        assertEquals("Requires your ROM.",record.getString("description"));
+    }
+    @Test public void cachedLabelsAndFiltersMigrateWithoutChangingDownloadIntegrity() throws Exception {
+        JSONObject record=entry().put("platform","Otra").put("portName","Test Game para Android");
+        String id=record.getString("id");
+        store.state.put("recomps",new JSONArray().put(record))
+                .put("recompDownloads",new JSONArray().put(new JSONObject(record.toString()).put("downloadId",42)));
+        store.save();
+        context.getSharedPreferences("recomp_browser",0).edit().putString("platform","Otra").putString("sort","Highest rated").commit();
+        ModStore restored=new ModStore(context);
+        assertEquals("Other",restored.recomps().getJSONObject(0).getString("platform"));
+        JSONObject receipt=restored.recompDownloads().getJSONObject(0);
+        assertEquals("Other",receipt.getString("platform"));assertEquals(id,receipt.getString("id"));
+        assertEquals(SHA,receipt.getString("sha256"));assertEquals(42,receipt.getLong("downloadId"));
+        assertEquals("Other",context.getSharedPreferences("recomp_browser",0).getString("platform",""));
+        assertEquals("Highest rated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
+    }
+    @Test public void coverArtworkPrefersPortraitSourcesAndHasAPortraitFallback() throws Exception {
+        JSONObject record=entry();String poster="https://images.igdb.com/igdb/image/upload/t_cover_big/co123.jpg";
+        record.getJSONObject("art").put("igdb_cover",poster);
+        assertEquals(poster,Artwork.source(record,"cover"));
+        android.graphics.Bitmap portrait=android.graphics.Bitmap.createBitmap(20,30,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Bitmap landscape=android.graphics.Bitmap.createBitmap(30,20,android.graphics.Bitmap.Config.ARGB_8888);
+        assertTrue(Artwork.portrait(portrait));assertFalse(Artwork.portrait(landscape));
+        ImageView image=new ImageView(context);Artwork.bind(image,new JSONObject().put("name","No art"),"cover");
+        assertEquals(200,image.getDrawable().getIntrinsicWidth());assertEquals(300,image.getDrawable().getIntrinsicHeight());
+        portrait.recycle();landscape.recycle();
+    }
+    @Test public void invalidPortraitUsesTheAlternateWithoutBlockingLandscapeBackdrops() throws Exception {
+        JSONObject record=entry();String primary="https://images.igdb.com/igdb/image/upload/t_cover_big/test-portrait.jpg";
+        String alternate=record.getJSONObject("art").getString("cover");
+        record.getJSONObject("art").put("igdb_cover",primary).put("hero",primary);
+        android.graphics.Bitmap wide=android.graphics.Bitmap.createBitmap(30,20,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Bitmap tall=android.graphics.Bitmap.createBitmap(20,30,android.graphics.Bitmap.Config.ARGB_8888);
+        android.util.LruCache<String,android.graphics.Bitmap> cache=org.robolectric.util.ReflectionHelpers.getStaticField(Artwork.class,"MEMORY");
+        cache.put(primary,wide);cache.put(alternate,tall);
+        ImageView cover=new ImageView(context),hero=new ImageView(context);
+        Artwork.bind(cover,record,"cover");Artwork.bind(hero,record,"hero");
+        assertSame(tall,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
+        assertSame(wide,((android.graphics.drawable.BitmapDrawable)hero.getDrawable()).getBitmap());
+        cache.remove(primary);cache.remove(alternate);wide.recycle();tall.recycle();
+    }
+    @Test public void catalogDatesAndNumbersStayEnglishOnASpanishDevice() throws Exception {
+        java.util.Locale previous=java.util.Locale.getDefault();
+        try{
+            java.util.Locale.setDefault(new java.util.Locale("es","ES"));
+            JSONObject record=entry().put("publishedAt","2026-01-01T15:00:00Z").put("downloads",1234)
+                    .put("rating",4.5).put("ratingCount",2);
+            assertTrue(RecompBrowse.stats(record,"Recently updated").contains("Jan"));
+            assertTrue(RecompBrowse.stats(record,"Most downloaded").startsWith("1,234"));
+            assertTrue(RecompBrowse.stats(record,"Highest rated").startsWith("4.5"));
+        }finally{java.util.Locale.setDefault(previous);}
     }
     @Test public void rejectsUnknownSchemaAndNonAuthorDownloads() throws Exception {
         assertFalse(RecompCatalog.validRelease("author/game","http://github.com/author/game/releases/download/v1/game.apk"));

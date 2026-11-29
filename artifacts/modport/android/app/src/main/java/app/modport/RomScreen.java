@@ -41,7 +41,7 @@ final class RomScreen {
             LinearLayout c=ui.card(parent);c.addView(ui.text("SAVED FOLDER",10,MainActivity.ORANGE));
             c.addView(ui.heading(root.optString("label"),17,MainActivity.INK));
             c.addView(ui.text(root.optJSONArray("roms").length()+" matching files · "+root.optInt("folders")+" folders · scanned "+
-                    DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(root.optLong("scannedAt"))),12,MainActivity.MUTED));
+                    DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT,java.util.Locale.US).format(new Date(root.optLong("scannedAt"))),12,MainActivity.MUTED));
             if(root.optBoolean("limited")||root.optInt("warnings")>0)c.addView(ui.text("Partial scan: "+root.optInt("warnings")+" unreadable/skipped folders or entries"+
                     (root.optBoolean("limited")?" · scan limit reached":"")+". Try a smaller folder.",13,MainActivity.INK));
             c.addView(ui.button("Forget scan folder",false,()->new AlertDialog.Builder(ui).setTitle("Forget this scan?")

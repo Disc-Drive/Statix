@@ -47,6 +47,13 @@ public final class MainActivity extends Activity {
     }
     interface Task { String run() throws Exception; }
 
+    @Override protected void attachBaseContext(Context base) {
+        android.content.res.Configuration config=new android.content.res.Configuration(base.getResources().getConfiguration());
+        config.setLocale(Locale.ENGLISH);
+        config.setLocales(new android.os.LocaleList(Locale.ENGLISH));
+        config.setLayoutDirection(Locale.ENGLISH);
+        super.attachBaseContext(base.createConfigurationContext(config));
+    }
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().setStatusBarColor(NAVY);
@@ -454,7 +461,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Modport 0.8.0\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.8.1\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

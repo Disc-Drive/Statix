@@ -112,3 +112,17 @@ mtime_ms = 1795914837726
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/af45e1fe-3de9-462b-bbdb-3d4c0545f9c9/a986c280-e131-404f-89d7-ef47c0121bd5"
 storage_version_token = "1795914866162550"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "6BihaaXIUe2x2Vo_LlO5M"
+uri = "file://generated-artifacts/modport/Modport-0.8.1-debug.apk"
+type = "unspecified"
+title = "Modport 0.8.1 — Android APK"
+description = "English catalog labels and formatting, portrait cover art, and a fixed left-hand cover with independently scrolling details on the right. Same signing key as your existing Modport installation."
+logical_id = "b2ea6cb8-2a3e-460b-b2c7-94c1ef86f9f8"
+content_hash = "sha256:eb76df897d5e840c38f0d93913c8d34f7442040b4972c7919baa1a47ce1c70cb"
+size = 220722
+mtime_ms = 1795917399554
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b2ea6cb8-2a3e-460b-b2c7-94c1ef86f9f8/c567857d-a7f7-4b93-a5ee-618ae3dc21e2"
+storage_version_token = "1795917421293646"
+content_type = "application/octet-stream"

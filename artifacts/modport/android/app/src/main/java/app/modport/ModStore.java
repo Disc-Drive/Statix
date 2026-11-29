@@ -35,6 +35,16 @@ final class ModStore {
         if (!state.has("recompDownloads")) state.put("recompDownloads", new JSONArray());
         if (!state.has("emulators")) state.put("emulators", new JSONArray());
         if (!state.has("appearance")) state.put("appearance", "dark");
+        for(String key:new String[]{"recomps","recompDownloads"}){
+            JSONArray records=state.optJSONArray(key);
+            if(records!=null)for(int i=0;i<records.length();i++){
+                JSONObject entry=records.optJSONObject(i);if(entry!=null)RecompCatalog.useEnglish(entry);
+            }
+        }
+        android.content.SharedPreferences browse=context.getSharedPreferences("recomp_browser",0);
+        String platform=browse.getString("platform","All platforms");
+        String english=RecompCatalog.englishPlatform(platform);
+        if(!english.equals(platform))browse.edit().putString("platform",english).apply();
         save();
     }
 

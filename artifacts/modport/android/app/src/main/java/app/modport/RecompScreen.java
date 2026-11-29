@@ -235,7 +235,7 @@ final class RecompScreen {
     }
     private void addGameGrid(LinearLayout parent,List<RecompLibrary.Game> games,int columns,int width) {
         int tileWidth=Math.max(90,(width-((columns-1)*8))/columns);
-        int coverHeight=Math.max(142,Math.min(224,Math.round(tileWidth*1.36f)));
+        int coverHeight=Math.round(tileWidth*1.5f);
         int shown=Math.min(games.size(),limit);LinearLayout row=null;
         for(int i=0;i<shown;i++) {
             if(i%columns==0){row=ui.row();row.setGravity(Gravity.TOP);parent.addView(row);}

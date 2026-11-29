@@ -66,16 +66,16 @@ final class RecompBrowse {
         catch(RuntimeException invalid){return Long.MIN_VALUE;}
     }
     static String stats(JSONObject entry,String sort){
-        NumberFormat number=NumberFormat.getIntegerInstance();
+        NumberFormat number=NumberFormat.getIntegerInstance(Locale.US);
         if("Highest rated".equals(sort)){
             int count=entry.optInt("ratingCount");
-            return rating(entry)<0?"Not rated":String.format(Locale.getDefault(),"%.1f / 5 · %s %s",
+            return rating(entry)<0?"Not rated":String.format(Locale.US,"%.1f / 5 · %s %s",
                     rating(entry),number.format(count),count==1?"rating":"ratings");
         }
         if("Recently updated".equals(sort)){
             long epoch=published(entry);
             return epoch==Long.MIN_VALUE?"Update date unavailable":"Updated "+Instant.ofEpochMilli(epoch)
-                    .atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM));
+                    .atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.US));
         }
         long count=downloads(entry);
         return count<0?("Most downloaded".equals(sort)?"Download count unavailable":""):

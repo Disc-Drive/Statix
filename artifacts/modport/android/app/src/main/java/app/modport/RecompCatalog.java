@@ -52,7 +52,8 @@ final class RecompCatalog {
                         .put("name",port.optString("game",port.optString("name",repo)))
                         .put("portName",port.optString("name",repo))
                         .put("description",port.optString("description",""))
-                        .put("type",port.optString("type","port")).put("platform",platforms.getOrDefault(platform,platform))
+                        .put("type",port.optString("type","port")).put("platformId",platform)
+                        .put("platform",englishPlatform(platforms.getOrDefault(platform,platform)))
                         .put("repo",repo).put("package",fork.optString("package",""))
                         .put("signer",fork.optString("signer_sha256","").toLowerCase(Locale.ROOT))
                         .put("version",release.optString("tag",""))
@@ -64,7 +65,7 @@ final class RecompCatalog {
                         .put("requirements",port.optJSONObject("requirements")==null?new JSONObject():port.getJSONObject("requirements"))
                         .put("assets",fork.optJSONArray("assets")!=null?fork.getJSONArray("assets"):
                                 port.optJSONArray("assets")==null?new JSONArray():port.getJSONArray("assets"));
-                result.put(entry);
+                useEnglish(entry);result.put(entry);
             }
         }
         if(result.length()==0)throw new IOException("No downloadable Android releases found.");
@@ -77,6 +78,18 @@ final class RecompCatalog {
             return url.getHost().equalsIgnoreCase("github.com")&&url.getPort()==-1&&
                     url.getPath().toLowerCase(Locale.ROOT).startsWith("/"+repo.toLowerCase(Locale.ROOT)+"/releases/download/");
         }catch(Exception e){return false;}
+    }
+    static String englishPlatform(String value) {
+        String key=value.trim().toLowerCase(Locale.ROOT);
+        if(Arrays.asList("other","otra","otras","otro","otros").contains(key))return "Other";
+        return value;
+    }
+    static void useEnglish(JSONObject entry) throws JSONException {
+        if(entry.has("platform"))entry.put("platform",englishPlatform(entry.optString("platform")));
+        if(entry.has("portName"))entry.put("portName",entry.optString("portName")
+                .replaceAll("(?i)\\bpara\\s+android\\b","for Android"));
+        if(entry.has("name"))entry.put("name",entry.optString("name")
+                .replaceAll("(?i)\\bpara\\s+android\\b","for Android"));
     }
     static String incompatibility(JSONObject entry,int sdk,String[] supported) {
         JSONObject req=entry.optJSONObject("requirements");

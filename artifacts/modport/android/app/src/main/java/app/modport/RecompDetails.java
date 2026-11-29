@@ -27,6 +27,7 @@ final class RecompDetails {
     private LinearLayout body;
     private TextView favoriteButton;
     private ImageView backdrop;
+    private ImageView cover;
 
     RecompDetails(MainActivity ui,RecompDownloads downloads,RecompLibrary.Game game,
                   FavoriteState favoriteState,Set<String> installedPackages,String sort) {
@@ -51,9 +52,18 @@ final class RecompDetails {
         focusControl(favoriteButton);
         toolbar.addView(favoriteButton,new LinearLayout.LayoutParams(ui.dpSize(48),ui.dpSize(46)));
         root.addView(toolbar);
-        ScrollView scroll=new ScrollView(ui);scroll.setFillViewport(false);
-        body=ui.column();body.setPadding(ui.dpSize(22),ui.dpSize(7),ui.dpSize(22),ui.dpSize(28));
-        scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout page=ui.row();page.setGravity(Gravity.TOP);
+        page.setPadding(ui.dpSize(22),ui.dpSize(7),ui.dpSize(22),ui.dpSize(12));
+        int width=ui.getResources().getConfiguration().screenWidthDp;
+        int coverWidth=Math.min(210,Math.max(96,(width-44)*30/100));
+        cover=new ImageView(ui);cover.setTag("recompPortraitCover");
+        cover.setScaleType(ImageView.ScaleType.FIT_START);
+        LinearLayout.LayoutParams posterSize=new LinearLayout.LayoutParams(ui.dpSize(coverWidth),-1);
+        posterSize.setMargins(0,0,ui.dpSize(width<600?14:24),0);page.addView(cover,posterSize);
+        ScrollView scroll=new ScrollView(ui);scroll.setTag("recompDetailsScroll");scroll.setFillViewport(false);
+        body=ui.column();body.setPadding(0,0,0,ui.dpSize(28));
+        scroll.addView(body);page.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
+        root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         back.setOnClickListener(v->dialog.dismiss());
         favoriteButton.setOnClickListener(v->{
             favoriteState.toggle();favoriteButton.setText(favoriteState.isFavorite()?"♥":"♡");
@@ -88,19 +98,8 @@ final class RecompDetails {
     private void renderBuild() {
         body.removeAllViews();
         updateBackdrop();
-        int width=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
-        boolean wide=width>=720;
-        LinearLayout intro=wide?ui.row():ui.column();intro.setGravity(Gravity.TOP);body.addView(intro);
-        ImageView cover=new ImageView(ui);cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(ui.rounded(MainActivity.LINE,12));cover.setClipToOutline(true);
-        int coverW=wide?ui.dpSize(210):-1,coverH=ui.dpSize(wide?280:260);
-        LinearLayout.LayoutParams coverParams=wide?new LinearLayout.LayoutParams(coverW,coverH):
-                new LinearLayout.LayoutParams(-1,coverH);
-        if(wide)coverParams.setMargins(0,0,ui.dpSize(24),0);
-        intro.addView(cover,coverParams);Artwork.bind(cover,selectedBuild,"cover");
-
-        LinearLayout identity=ui.column();
-        if(wide)intro.addView(identity,new LinearLayout.LayoutParams(0,-2,1));else intro.addView(identity);
+        Artwork.bind(cover,selectedBuild,"cover");
+        LinearLayout identity=ui.column();body.addView(identity);
         String logoSource=Artwork.source(selectedBuild,"logo");
         if(!logoSource.isEmpty()) {
             ImageView logo=new ImageView(ui);logo.setScaleType(ImageView.ScaleType.FIT_START);
@@ -242,13 +241,13 @@ final class RecompDetails {
 
     private void addProject() {
         LinearLayout section=section("Project");
-        NumberFormat numbers=NumberFormat.getIntegerInstance();
+        NumberFormat numbers=NumberFormat.getIntegerInstance(Locale.US);
         long downloadsCount=selectedBuild.optLong("downloads",-1);
         if(downloadsCount>=0)section.addView(ui.text(numbers.format(downloadsCount)+
                 (downloadsCount==1?" download":" downloads"),12,MainActivity.MUTED));
         double rating=selectedBuild.optDouble("rating",-1);int ratingCount=selectedBuild.optInt("ratingCount");
         if(rating>=0&&rating<=5&&ratingCount>0)
-            section.addView(ui.text(String.format(Locale.getDefault(),"%.1f / 5 · %s %s",rating,
+            section.addView(ui.text(String.format(Locale.US,"%.1f / 5 · %s %s",rating,
                     numbers.format(ratingCount),ratingCount==1?"rating":"ratings"),12,MainActivity.MUTED));
         String stats=RecompBrowse.stats(selectedBuild,"Recently updated");
         if(!stats.isEmpty()&&!stats.equals("Update date unavailable"))section.addView(ui.text(stats,12,MainActivity.MUTED));

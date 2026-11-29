@@ -22,6 +22,8 @@ final class Artwork {
         @Override protected int sizeOf(String key,Bitmap bitmap){return bitmap.getAllocationByteCount();}
     };
     private static final Map<ImageView,String> BINDINGS=new WeakHashMap<>();
+    private static final Map<ImageView,String> KINDS=new WeakHashMap<>();
+    private static final Map<ImageView,String> FALLBACKS=new WeakHashMap<>();
     private static final Map<String,List<WeakReference<ImageView>>> PENDING=new HashMap<>();
     private static final Set<String> HOSTS=new HashSet<>(Arrays.asList(
             "cdn2.steamgriddb.com","cdn.steamgriddb.com","images.igdb.com",
@@ -31,7 +33,7 @@ final class Artwork {
         JSONObject art=entry.optJSONObject("art");
         if(art==null)return "";
         String[] candidates="logo".equals(kind)?new String[]{"logo"}:"hero".equals(kind)?new String[]{"hero","cover","igdb_cover"}:
-                new String[]{"cover","igdb_cover"};
+                new String[]{"igdb_cover","cover"};
         for(String candidate:candidates) {
             String url=art.optString(candidate,"");
             if(validUrl(url))return url;
@@ -45,6 +47,8 @@ final class Artwork {
             String title=name.trim();
             initial=title.isEmpty()?"?":title.substring(0,title.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT);
         }
+        @Override public int getIntrinsicWidth(){return 200;}
+        @Override public int getIntrinsicHeight(){return 300;}
         @Override public void draw(android.graphics.Canvas canvas){
             android.graphics.Rect bounds=getBounds();
             paint.setColor(android.graphics.Color.rgb(24,31,44));canvas.drawRect(bounds,paint);
@@ -68,12 +72,19 @@ final class Artwork {
         return new File(new File(context.getCacheDir(),"artwork"),hash+".image");
     }
     static void bind(ImageView image,JSONObject entry,String kind) {
-        String url=source(entry,kind);BINDINGS.put(image,url);
+        String url=source(entry,kind);KINDS.put(image,kind);FALLBACKS.remove(image);
+        JSONObject art=entry.optJSONObject("art");
+        String alternate=art==null?"":art.optString("cover");
+        if("cover".equals(kind)&&validUrl(alternate)&&!alternate.equals(url))FALLBACKS.put(image,alternate);
         image.setImageDrawable("logo".equals(kind)?null:new MissingCover(entry.optString("name","?")));
         image.setContentDescription(entry.optString("name","Game")+" artwork");
+        loadSource(image,url,kind);
+    }
+    private static void loadSource(ImageView image,String url,String kind) {
+        BINDINGS.put(image,url);
         if(url.isEmpty())return;
         Bitmap bitmap=MEMORY.get(url);
-        if(bitmap!=null){image.setImageBitmap(bitmap);return;}
+        if(bitmap!=null){showBitmap(image,bitmap,kind);return;}
         WeakReference<ImageView> ref=new WeakReference<>(image);
         List<WeakReference<ImageView>> pending=PENDING.get(url);
         if(pending!=null){pending.add(ref);return;}
@@ -111,12 +122,20 @@ final class Artwork {
                 for(WeakReference<ImageView> listener:listeners) {
                     ImageView view=listener.get();
                     if(view!=null&&url.equals(BINDINGS.get(view))) {
-                        if(result!=null)view.setImageBitmap(result);
-                        else view.setContentDescription("Artwork unavailable");
+                        showBitmap(view,result,KINDS.get(view));
                     }
                 }
             });
         });
+    }
+    static boolean portrait(Bitmap bitmap){return bitmap.getHeight()>bitmap.getWidth();}
+    private static void showBitmap(ImageView image,Bitmap bitmap,String kind){
+        if(bitmap==null||("cover".equals(kind)&&!portrait(bitmap))){
+            String alternate=FALLBACKS.remove(image);
+            if(alternate!=null){loadSource(image,alternate,kind);return;}
+            image.setContentDescription("cover".equals(kind)?"Portrait cover unavailable":"Artwork unavailable");return;
+        }
+        image.setImageBitmap(bitmap);
     }
     private static void fetchImage(String raw,File destination) throws Exception {
         URL current=ModRepository.https(raw);

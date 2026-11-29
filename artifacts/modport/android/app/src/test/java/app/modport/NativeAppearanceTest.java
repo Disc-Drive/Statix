@@ -42,13 +42,14 @@ public class NativeAppearanceTest {
                 if(!Artwork.source(entry,"cover").isEmpty()&&names.add(entry.getString("name")))entries.put(entry);
             }
             File fixtures=new File(snapshot.getParentFile(),"artwork-fixtures");
-            for(int i=0;i<entries.length();i++)for(String kind:new String[]{"cover","hero"}) {
+            for(int i=0;i<entries.length();i++)for(String kind:new String[]{"cover","hero","logo"}) {
                 String url=Artwork.source(entries.getJSONObject(i),kind);if(url.isEmpty())continue;
                 File target=Artwork.cacheFile(context,url),fixture=new File(fixtures,target.getName());
                 if(fixture.isFile()){
                     target.getParentFile().mkdirs();
                     Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                }else entries.getJSONObject(i).remove("art"); // Tests never fetch artwork over the network.
+                }else if("logo".equals(kind))entries.getJSONObject(i).getJSONObject("art").remove("logo");
+                else entries.getJSONObject(i).remove("art"); // Tests never fetch artwork over the network.
             }
             output=new File(snapshot.getParentFile(),"native-previews");output.mkdirs();
         }
@@ -137,7 +138,33 @@ public class NativeAppearanceTest {
         View root=details.getWindow().getDecorView();
         render(root,"details-landscape",1920,1080);
         assertNotNull(findText(root,"Requirements"));assertNotNull(findText(root,"Project page"));
-        assertNotNull(findDescription(root,"Back to library"));details.dismiss();activity.finish();
+        assertNotNull(findDescription(root,"Back to library"));
+        View poster=root.findViewWithTag("recompPortraitCover");
+        ScrollView scroll=root.findViewWithTag("recompDetailsScroll");assertNotNull(poster);assertNotNull(scroll);
+        View ancestor=poster;
+        while(ancestor.getParent() instanceof View){assertFalse(ancestor instanceof ScrollView);ancestor=(View)ancestor.getParent();}
+        int[] before=new int[2],after=new int[2];poster.getLocationOnScreen(before);
+        int range=scroll.getChildAt(0).getHeight()-scroll.getHeight();assertTrue("Details must overflow independently",range>0);
+        scroll.scrollTo(0,range);Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(scroll.getScrollY()>0);poster.getLocationOnScreen(after);assertArrayEquals(before,after);
+        render(root,"details-scrolled-landscape",1920,1080);
+        details.dismiss();activity.finish();
+    }
+    @Test @Config(qualifiers="es-rES-w960dp-h540dp-land-xhdpi")
+    public void appResourcesStayEnglishOnASpanishDevice() throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        assertEquals("en",activity.getResources().getConfiguration().getLocales().get(0).getLanguage());
+        activity.finish();
+    }
+    @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
+    public void portraitDetailsKeepTheCoverBesideTheScrollArea() throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        findCard(activity.findViewById(android.R.id.content)).performClick();
+        android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View root=details.getWindow().getDecorView();render(root,"details-portrait",822,1782);
+        View poster=root.findViewWithTag("recompPortraitCover"),scroll=root.findViewWithTag("recompDetailsScroll");
+        assertTrue(scroll.getLeft()>poster.getRight());assertTrue(scroll.getWidth()>poster.getWidth());
+        details.dismiss();activity.finish();
     }
     @Test public void lightLibraryUsesALightBackdropTint() throws Exception {
         store.state.put("appearance","light");store.save();
