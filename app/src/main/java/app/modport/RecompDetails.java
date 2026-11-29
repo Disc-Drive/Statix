@@ -199,6 +199,9 @@ final class RecompDetails {
                 ui.startActivity(launch);
             }catch(Exception error){ui.showError("Could not open this build: "+error.getMessage());}
         }));
+        if(installed)parent.addView(ui.button("Uninstall app",false,()->{
+            dialog.dismiss();ui.uninstallApp(packageName);
+        }));
     }
 
     private void addRequirements() {

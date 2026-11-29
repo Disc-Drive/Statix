@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ModStore store;
     private RecompAutoInstaller autoInstaller;
+    private AppUninstaller appUninstaller;
     private LinearLayout screen, content, catalogList;
     private BottomNavigation bottomNavigation;
     private RecompScreen currentRecomps;
@@ -77,6 +78,7 @@ public final class MainActivity extends Activity {
         }
         try {
             store=new ModStore(this);
+            appUninstaller=new AppUninstaller(this,store,saved==null?"":saved.getString("pendingUninstall",""));
             applyAppearance();
             for (int i=0;i<store.installs().length();i++) {
                 JSONObject record = store.installs().getJSONObject(i);
@@ -95,10 +97,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if(hasResumed&&store!=null&&!busy){
+        boolean removed=appUninstaller!=null&&appUninstaller.reconcile();
+        if((hasResumed||removed)&&store!=null&&!busy){
             String before=installedGameApps().toString();
             loadGames();
-            if(!before.equals(installedGameApps().toString()))render();
+            if(removed||!before.equals(installedGameApps().toString()))render();
             else if(currentRecomps!=null)currentRecomps.refreshInstalledPackages();
         }
         hasResumed=true;
@@ -106,7 +109,10 @@ public final class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if(focused&&store!=null&&!busy)maybeRefreshRecomps();
+        if(focused&&store!=null&&!busy){
+            if(appUninstaller!=null&&appUninstaller.reconcile())refreshGameLibrary();
+            maybeRefreshRecomps();
+        }
     }
     @Override protected void onPause() {
         captureViewSession();
@@ -123,6 +129,7 @@ public final class MainActivity extends Activity {
         out.putBundle("emulatorShelfSession",emulatorShelfSession);
         out.putString("pendingRomArtwork",pendingRomArtwork);
         out.putString("pendingModId",pendingModId);
+        if(appUninstaller!=null)out.putString("pendingUninstall",appUninstaller.pendingPackage());
         super.onSaveInstanceState(out);
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
@@ -365,6 +372,29 @@ public final class MainActivity extends Activity {
         return result;
     }
     void refreshGameLibrary(){loadGames();render();}
+    void uninstallApp(String pkg){
+        if(appUninstaller!=null)appUninstaller.request(pkg);
+        else showError("The app list is not ready. Reopen Statix and try again.");
+    }
+    void installedAppOptions(String pkg,String name){
+        new AlertDialog.Builder(this).setTitle(name)
+                .setItems(new String[]{"Open","Uninstall app"},(dialog,index)->{
+                    if(index==0)openInstalledGame(pkg);else uninstallApp(pkg);
+                }).setNegativeButton("Cancel",null).show();
+    }
+    void manageInstalledGames(){
+        JSONArray installed=installedGameApps();
+        ArrayList<String> names=new ArrayList<>(),packages=new ArrayList<>();
+        for(int i=0;i<installed.length();i++){
+            names.add(installed.optJSONObject(i).optString("name"));
+            packages.add(installed.optJSONObject(i).optString("package"));
+        }
+        if(names.isEmpty()){message("Installed","No installed games.");return;}
+        new AlertDialog.Builder(this).setTitle("Manage games")
+                .setAdapter(AppIcons.adapter(this,names,packages,WHITE),
+                        (dialog,index)->installedAppOptions(packages.get(index),names.get(index)))
+                .setNegativeButton("Cancel",null).show();
+    }
     void openInstalledGame(String pkg){
         Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
         if(launch==null){message("Could not open game","The app is no longer available. Refresh your library.");return;}
@@ -513,7 +543,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.14\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.15\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
@@ -659,6 +689,11 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==AppUninstaller.REQUEST_CODE){
+            if(appUninstaller!=null)appUninstaller.returned(result);
+            if(store!=null)refreshGameLibrary();
+            return;
+        }
         if(result!=RESULT_OK||data==null||data.getData()==null) return;
         Uri uri=data.getData();
         if(request==PICK_ROM_ART){

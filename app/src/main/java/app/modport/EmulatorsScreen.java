@@ -47,7 +47,10 @@ final class EmulatorsScreen {
                 .setNegativeButton("Cancel",null).show();
     }
     private void options(String pkg,String name){
-        new AlertDialog.Builder(ui).setTitle(name).setItems(new String[]{"Remove shortcut"},(dialog,index)->remove(pkg))
+        boolean installed=ui.installedPackages().contains(pkg);
+        new AlertDialog.Builder(ui).setTitle(name).setItems(
+                installed?new String[]{"Remove shortcut","Uninstall app"}:new String[]{"Remove shortcut"},
+                (dialog,index)->{if(index==0)remove(pkg);else ui.uninstallApp(pkg);})
                 .setNegativeButton("Cancel",null).show();
     }
     private void remove(String pkg){

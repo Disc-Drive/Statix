@@ -179,6 +179,10 @@ final class HorizontalGameShelf extends RecyclerView {
                 if(focus&&index>=0){cursor=index;emitSelection();}
             });
             tile.setOnKeyListener((v,key,event)->{
+                if(key==KeyEvent.KEYCODE_BUTTON_Y&&secondaryAction!=null){
+                    if(event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)tile.performLongClick();
+                    return true;
+                }
                 if(key!=KeyEvent.KEYCODE_DPAD_LEFT&&key!=KeyEvent.KEYCODE_DPAD_RIGHT)return false;
                 if(event.getAction()==KeyEvent.ACTION_DOWN)focusIndex(cursor+(key==KeyEvent.KEYCODE_DPAD_RIGHT?1:-1));
                 return true;

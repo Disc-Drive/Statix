@@ -27,6 +27,7 @@ final class DashboardScreen {
         count.setGravity(Gravity.CENTER);masthead.addView(count);
         LinearLayout actions=ui.row();actions.setGravity(Gravity.CENTER);
         actions.addView(ui.button("Refresh",false,ui::refreshGameLibrary));
+        actions.addView(ui.button("Manage games",false,ui::manageInstalledGames));
         Button customize=ui.button("Customize dashboard",false,this::customize);
         customize.setContentDescription("Customize dashboard sections");
         actions.addView(customize);masthead.addView(actions);parent.addView(masthead);
@@ -61,6 +62,7 @@ final class DashboardScreen {
         }
         HorizontalGameShelf shelf=new HorizontalGameShelf(ui,false,items,null,item->ui.openInstalledGame(item.pkg));
         shelf.setTag("installedShelf");collection.addView(shelf,new LinearLayout.LayoutParams(-1,ui.dpSize(222)));
+        shelf.setSecondaryAction(item->ui.installedAppOptions(item.pkg,item.name));
     }
     private void downloadActivity(LinearLayout parent){
         LinearLayout card=ui.card(parent);card.setTag("dashboardDownloads");

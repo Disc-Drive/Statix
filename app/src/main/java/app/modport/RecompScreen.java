@@ -478,6 +478,7 @@ final class RecompScreen {
             else if("failed".equals(installState))message=record.optString("installError","Install could not be prepared");
             if(!installed&&!message.isEmpty())card.addView(ui.text(message,12,"failed".equals(installState)?MainActivity.ORANGE:MainActivity.MUTED));
             if(installed)card.addView(ui.button("Open",true,()->ui.openInstalledGame(record.optString("package"))));
+            if(installed)card.addView(ui.button("Uninstall app",false,()->ui.uninstallApp(record.optString("package"))));
             if(state.code==DownloadManager.STATUS_SUCCESSFUL&&(!installed||update))
                 card.addView(ui.button(update?"Update":"failed".equals(installState)?"Retry install":"Install",true,()->ui.installRecomp(record)));
             card.addView(ui.button(state.code==DownloadManager.STATUS_RUNNING||state.code==DownloadManager.STATUS_PENDING?"Cancel download":"Remove APK",false,()->
