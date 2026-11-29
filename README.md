@@ -25,9 +25,10 @@
 ## Made for handhelds
 
 - **Recomp catalogs.** Browse multiple catalogs, search by game or platform, and choose between available builds without duplicate game cards.
-- **Large portrait artwork** Centered game titles, and sideways browsing with touch or a controller.
+- **Cover-first navigation.** Large portrait artwork, a centered game title, and sideways browsing with touch or a controller.
 - **Your installed games.** Home keeps playable games together. Select a card to launch; installed titles are also marked in the catalog.
 - **Downloads and installation.** Download APKs from project releases and continue into Android's installer.
+- **Keep your preferences.** Favorites, saved sorting, dark and light appearances, and dashboard options.
 
 L1 and R1 switch between pages.
 
@@ -54,13 +55,12 @@ When installing a downloaded game, Android may separately ask you to allow insta
 
 ## Build the Android app
 
-The native app lives in [`artifacts/modport/android`](artifacts/modport/android). It is not a WebView wrapper and does not need the web prototype or a running server.
+The native Android app lives in [`app/`](app). Open this repository in Android Studio or use the included Gradle wrapper. See [Build notes](docs/BUILDING.md).
 
-With JDK 17, Android SDK 35, and Gradle installed:
+With JDK 17 and Android SDK 35 installed:
 
 ```sh
-cd artifacts/modport/android
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`.
@@ -68,7 +68,7 @@ Output: `app/build/outputs/apk/debug/app-debug.apk`.
 Run native tests with:
 
 ```sh
-gradle :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 ```
 
 See [Publishing APK updates](docs/PUBLISHING.md) for the release process. Keep APKs in GitHub Releases, not the source tree.

@@ -1,64 +1,23 @@
-# See https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+# Gradle and Android build output
+.gradle/
+**/build/
+*.apk
+*.aab
+*.apks
+local.properties
 
-# compiled output
-dist
-tmp
-out-tsc
-*.tsbuildinfo
-.expo
-.expo-shared
-.next
-.turbo
-.svelte-kit
-.nuxt
-.output
-.vercel
-
-# dependencies
-node_modules
-
-# IDEs and editors
-/.idea
-.project
-.classpath
-.c9/
-*.launch
-.settings/
-*.sublime-workspace
-
-# IDE - VSCode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-
-# misc
-/.sass-cache
-/connect.lock
-/coverage
-/libpeerconnection.log
-npm-debug.log
-yarn-error.log
-testem.log
-/typings
-
-# System Files
+# IDE and operating-system files
+.idea/
+*.iml
 .DS_Store
 Thumbs.db
 
-.cursor/rules/nx-rules.mdc
-.github/instructions/nx.instructions.md
+# Private signing material
+*.jks
+*.keystore
+*.p12
+*.pem
+signing.properties
 
-# Local tooling and generated output
-.cache/
-.local/
-/generated-artifacts/
-/artifacts/modport/android/.gradle/
-/artifacts/modport/android/app/build/
-/artifacts/modport/android/build/
-/artifacts/modport/android/local.properties
-/artifacts/modport/public/downloads/
-
-# Separate Android-only Git checkout; managed and pushed independently.
-/statix-android/
+# Optional externally captured catalog fixtures
+test-data/

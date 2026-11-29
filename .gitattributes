@@ -1,0 +1,5 @@
+* text=auto
+gradlew text eol=lf
+# Preserve the generated Windows wrapper, including its upstream comment spacing.
+gradlew.bat text eol=crlf whitespace=-blank-at-eol
+*.jar binary
