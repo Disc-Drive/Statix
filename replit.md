@@ -51,14 +51,14 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Left/right controller bumpers (L1/R1) cycle backward/forward through bottom navigation pages, wrapping at the ends. Handle each press once; held repeats and releases must not skip pages.
 - Keep bottom navigation in fixed slots; tapping a page moves an animated selection highlight, never an auto-scrolling bar. Overflow tools must not duplicate page navigation. Search sits immediately left of Refresh and is a wider, labeled action.
 - The ROM page, Home ROM section and ROM scan settings entry are intentionally removed. The user found that populating their large ROM collection was the only slow navigation path; do not broadly rewrite other page navigation for this. Retain saved ROM data and files without rendering or scanning them.
-- Emulators use a responsive grid of rounded rectangular tiles with each installed app's own icon and name. The whole tile launches the emulator; keep shortcut removal under Manage or long press, not a permanent per-tile Open button.
+- Emulators use a horizontally scrolling, recycled carousel of rounded icon-and-name tiles. The whole tile launches the emulator; keep shortcut removal under Manage or long press, not a permanent per-tile Open button. Retain its carousel position within the active task, including sleep and task restoration.
 - Downloads must reflect actual installed packages: show Installed/Open instead of Install for an installed release, and Update only for a newer downloaded version. Removal deletes the APK cache/receipt, not the installed game.
 - Directory/project-only listings must not pretend to be downloadable APKs. Resolve an actual author's Android release and published SHA-256 before offering installation. Keep existing package/signature checks and automatic installer flow.
 - New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
 
 ## User preferences
 
-- Keep app icons prominent for installed apps and emulators. Recomp carousel cards are deliberately cover-first: complete portrait box art, then the full wrapping game title underneath. No letter badges, additional app icons, platform caption or repeated game title above the carousel.
+- Keep app icons prominent for installed apps and emulators. The Recomp carousel contains only complete portrait box art: no text, letter badges, extra app icons or platform captions inside its tiles. Show the selected game's full title centered above the carousel for readability, updating it with controller focus, touch browsing and restored selection. Keep rounded corners on the complete image.
 - ENGLISH ONLY, including recomp names, artwork, catalog labels, dates, and cached data. Unknown artwork must not be assumed to be English.
 - Remove the entire "Device check: Meets requirements. Android and CPU architecture only; not a performance rating." message. Do not replace it with another disclaimer or explanation.
 - Use portrait cover art. Recomp details keep the cover fixed on the left while the description and other details scroll independently on the right.

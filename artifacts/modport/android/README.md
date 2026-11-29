@@ -61,7 +61,7 @@ not removed automatically when Modport itself is uninstalled.
   Recomps, Emulators, Downloads, and Settings. Mod sources and ZIP
   imports are no longer part of the main experience. Previous mod files and
   installation receipts remain accessible from Settings.
-- Add installed emulator apps to an icon-and-name grid and select a tile to open
+- Add installed emulator apps to an icon-and-name carousel and select a tile to open
   that emulator's own library. Manage or long-press a tile to remove its shortcut.
   There are no bundled emulator cores, BIOS files, or games.
 - Native handheld-focused visual browsing inspired by DroidPorts and Recompa:
@@ -183,20 +183,24 @@ remain available for deliberate expansion. A framed Platform button makes the
 active console selection explicit. Artwork visibility updates preserve the
 existing shelf and game identities.
 
-Recomp cards contain only a complete fitted portrait cover and the full wrapping
-title below it. There are no monogram badges, extra app icons, platform captions,
-or duplicate title above the shelf. Cards use the space freed by removing these
-elements for larger artwork; portrait sizing stays within the viewport. Home
-Installed keeps its existing prominent app icons and titles.
+Recomp carousel tiles contain only a complete fitted portrait cover, with no
+text, monogram badges, extra app icons or platform captions inside the tile.
+The selected game's full wrapping title is centered above the carousel and
+tracks controller focus, touch browsing and task-restored selection. Transparent
+tile backgrounds leave only artwork visible; the focused tile keeps its outline.
+Portrait sizing stays within the viewport. Home Installed keeps its existing
+prominent app icons and titles.
 
 Downloads query Android installation state, offering Open for installed packages
 and Update only when the downloaded APK has a higher Android version code.
 Remove APK affects the downloaded file/receipt, not the installed app.
 
-Emulators use a responsive rectangular tile grid with the package's own icon
+Emulators use a recycled horizontal carousel with the package's own icon
 and app name. The entire tile is focusable and launches the emulator, without
 a separate Open button. Manage and long-press expose shortcut removal; missing
 apps are marked Not installed and remain removable without claiming to launch.
+The active task preserves emulator carousel position across page changes, sleep
+and Android task restoration, just as it does for Home Installed and Recomps.
 ROMs is no longer a page, Home section, customization option or Settings entry.
 Old ROM-page destinations redirect to Emulators. Previously saved ROM metadata,
 folder permissions and files are retained; the old collection is not populated

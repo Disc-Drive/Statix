@@ -141,13 +141,14 @@ public class NativeAppearanceTest {
         store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Emulators");
         boolean portrait=context.getResources().getConfiguration().screenWidthDp<600;
-        render(activity,portrait?"emulator-grid-portrait":"emulator-grid",portrait?822:1920,portrait?1782:1080);View root=activity.findViewById(android.R.id.content);
-        LinearLayout grid=root.findViewWithTag("emulatorGrid");assertNotNull(grid);
+        render(activity,portrait?"emulator-carousel-portrait":"emulator-carousel",portrait?822:1920,portrait?1782:1080);View root=activity.findViewById(android.R.id.content);
+        HorizontalGameShelf grid=root.findViewWithTag("emulatorShelf");assertNotNull(grid);assertEquals(6,grid.itemCount());
+        assertNull(root.findViewWithTag("emulatorGrid"));assertTrue(grid.getChildCount()<6);
         assertNull(findText(root,"Open"));assertNull(findText(root,"Remove shortcut"));assertNull(findText(root,"ROM collection"));
         View first=grid.findViewWithTag("emulator:test.emulator0");assertNotNull(first);
         View second=grid.findViewWithTag("emulator:test.emulator1");
         assertEquals(first.getTop(),second.getTop());assertTrue(second.getLeft()>first.getLeft());
-        ArrayList<ImageView> images=new ArrayList<>();findImages(grid,images);assertEquals(6,images.size());
+        ArrayList<ImageView> images=new ArrayList<>();findImages(grid,images);assertEquals(grid.getChildCount(),images.size());
         for(ImageView image:images)assertNotNull(image.getDrawable());
         assertTrue(first.isFocusable());assertTrue(first.performClick());
         android.content.Intent launched=Shadows.shadowOf(activity).getNextStartedActivity();
@@ -155,7 +156,15 @@ public class NativeAppearanceTest {
         assertTrue(first.performLongClick());
         android.app.AlertDialog options=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
         assertEquals("Remove shortcut",options.getListView().getAdapter().getItem(0));options.dismiss();
-        activity.finish();
+        grid.scrollToPosition(5);layout(root,portrait?822:1920,portrait?1782:1080);
+        grid.focusIndex(5);layout(root,portrait?822:1920,portrait?1782:1080);assertEquals(5,grid.selectedIndex());
+        activity.navigate("Home");activity.navigate("Emulators");root=activity.findViewById(android.R.id.content);
+        layout(root,portrait?822:1920,portrait?1782:1080);
+        grid=root.findViewWithTag("emulatorShelf");assertEquals(5,grid.selectedIndex());
+        android.os.Bundle saved=new android.os.Bundle();activity.onSaveInstanceState(saved);activity.finish();
+        activity=Robolectric.buildActivity(MainActivity.class).setup(saved).get();assertEquals("Emulators",activity.currentTab());
+        root=activity.findViewById(android.R.id.content);layout(root,portrait?822:1920,portrait?1782:1080);
+        grid=root.findViewWithTag("emulatorShelf");assertEquals(5,grid.selectedIndex());activity.finish();
     }
     @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
     public void portraitEmulatorsRetainIconsAndLaunchSelection() throws Exception {
@@ -419,7 +428,12 @@ public class NativeAppearanceTest {
         MainActivity activity=browser();
         render(activity,"english-only-catalog",1920,1080);
         View root=activity.findViewById(android.R.id.content);
-        for(String[] value:cases)assertNotNull(findText(root,value[2]));
+        HorizontalGameShelf shelf=root.findViewWithTag("recompShelf");Set<String> visibleTitles=new HashSet<>();
+        for(int i=0;i<shelf.itemCount();i++){
+            shelf.focusIndex(i);layout(root,1920,1080);
+            visibleTitles.add(((TextView)root.findViewWithTag("recompSelectedTitle")).getText().toString());
+        }
+        for(String[] value:cases)assertTrue("Every selected title must be English: "+value[2],visibleTitles.contains(value[2]));
         assertFalse(hasText(root,"Rojo y Azul"));assertFalse(hasText(root,"Oro y Plata"));
         assertFalse(hasText(root,"Diablo y Hellfire"));activity.finish();
     }
@@ -563,7 +577,7 @@ public class NativeAppearanceTest {
         activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         HorizontalGameShelf revealed=root.findViewWithTag("recompShelf");
         assertNotNull(revealed);int missingPosition=revealed.positionOf("missing-art");assertTrue(missingPosition>=0);
-        revealed.scrollToPosition(missingPosition);layout(root,1920,1080);
+        revealed.scrollToPosition(missingPosition);layout(root,1920,1080);revealed.focusIndex(missingPosition);
         Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,1920,1080);
         assertNotNull(findText(root,"Missing artwork test"));
         activity.navigate("Settings");root=activity.findViewById(android.R.id.content);
@@ -580,27 +594,30 @@ public class NativeAppearanceTest {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         activity.navigate("Recomps");return activity;
     }
-    @Test public void carouselCardsShowOnlyArtworkThenTheEntireWrappingTitle() throws Exception {
+    @Test public void carouselShowsOnlyArtworkWithTheSelectedTitleCenteredAbove() throws Exception {
         MainActivity activity=browser();
-        String name="The Legend of Zelda: Ocarina of Time — Master Quest and the Original Adventure";
-        JSONObject artwork=store.recomps().getJSONObject(0);
-        HorizontalGameShelf shelf=new HorizontalGameShelf(activity,true,java.util.Collections.singletonList(
-                new HorizontalGameShelf.Item("long-title",name,"","Nintendo 64",artwork)),null,item->{});
-        LinearLayout host=activity.column();host.addView(shelf,new LinearLayout.LayoutParams(-1,activity.dpSize(300)));
-        activity.setContentView(host);View root=activity.findViewById(android.R.id.content);
-        layout(root,1920,1080);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,1920,1080);
+        View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        HorizontalGameShelf shelf=root.findViewWithTag("recompShelf");
+        TextView title=root.findViewWithTag("recompSelectedTitle");assertNotNull(title);
+        assertEquals(Gravity.CENTER,title.getGravity());assertNull(title.getEllipsize());
+        String original=title.getText().toString();
         ViewGroup card=(ViewGroup)shelf.findViewHolderForAdapterPosition(0).itemView;
-        assertEquals("Only box art and its title belong on a recomp tile",2,card.getChildCount());
+        assertEquals("A recomp tile contains nothing except its cover",1,card.getChildCount());
         assertTrue(card.getChildAt(0) instanceof CoverView);
-        ViewGroup caption=(ViewGroup)card.getChildAt(1);assertEquals(1,caption.getChildCount());
-        TextView title=(TextView)caption.getChildAt(0);assertEquals(name,title.getText().toString());
-        assertNull(title.getEllipsize());assertEquals(Integer.MAX_VALUE,title.getMaxLines());
-        assertTrue("The whole long name must wrap instead of being cut off",title.getLineCount()>2);
-        for(int i=0;i<title.getLineCount();i++)assertEquals(0,title.getLayout().getEllipsisCount(i));
         int[] artPosition=new int[2],titlePosition=new int[2];
-        card.getChildAt(0).getLocationOnScreen(artPosition);title.getLocationOnScreen(titlePosition);
-        assertTrue(titlePosition[1]>=artPosition[1]+card.getChildAt(0).getHeight());
-        assertTrue("Portrait art must be larger than the former small landscape tiles",card.getChildAt(0).getWidth()>=activity.dpSize(160));
+        card.getLocationOnScreen(artPosition);title.getLocationOnScreen(titlePosition);
+        assertTrue(titlePosition[1]+title.getHeight()<=artPosition[1]);
+        shelf.focusIndex(1);layout(root,1920,1080);
+        assertNotEquals(original,title.getText().toString());
+        View next=shelf.findViewHolderForAdapterPosition(1).itemView;
+        assertTrue(next.getContentDescription().toString().startsWith(title.getText().toString()+","));
+        String selected=title.getText().toString();
+        activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        title=root.findViewWithTag("recompSelectedTitle");assertEquals(selected,title.getText().toString());
+        String name="The Legend of Zelda: Ocarina of Time — Master Quest and the Original Adventure";
+        title.setText(name);layout(root,822,1782);assertEquals(name,title.getText().toString());
+        assertEquals(Integer.MAX_VALUE,title.getMaxLines());
+        for(int i=0;i<title.getLineCount();i++)assertEquals(0,title.getLayout().getEllipsisCount(i));
         activity.finish();
     }
     private View findCard(View view){

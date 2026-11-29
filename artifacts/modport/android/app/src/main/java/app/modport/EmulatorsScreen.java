@@ -21,49 +21,20 @@ final class EmulatorsScreen {
         LinearLayout controls=ui.row();
         controls.addView(ui.text(store.emulators().length()+" shortcuts",13,MainActivity.MUTED),new LinearLayout.LayoutParams(0,-2,1));
         controls.addView(ui.button("Manage",false,()->manage(installed)));parent.addView(controls);
-        int width=ui.getResources().getConfiguration().screenWidthDp;
-        int columns=Math.max(2,Math.min(6,(width-44)/160));
-        LinearLayout grid=ui.column();grid.setTag("emulatorGrid");parent.addView(grid);
-        LinearLayout row=null;
+        ArrayList<HorizontalGameShelf.Item> items=new ArrayList<>();
         for(int i=0;i<store.emulators().length();i++){
             String pkg=store.emulators().optString(i);
             Emulation.App app=installed.get(pkg);
             String name=app==null?pkg:app.name;
-            if(i%columns==0){row=ui.row();row.setGravity(Gravity.TOP);grid.addView(row);}
-            LinearLayout tile=ui.column();tile.setTag("emulator:"+pkg);tile.setGravity(Gravity.CENTER);
-            tile.setPadding(ui.dpSize(10),ui.dpSize(20),ui.dpSize(10),ui.dpSize(16));tile.setMinimumHeight(ui.dpSize(216));
-            LinearLayout identity=AppIcons.row(ui,name,pkg,19,MainActivity.INK);
-            identity.setOrientation(LinearLayout.VERTICAL);identity.setGravity(Gravity.CENTER);
-            identity.getChildAt(0).setLayoutParams(new LinearLayout.LayoutParams(ui.dpSize(80),ui.dpSize(80)));
-            TextView label=(TextView)identity.getChildAt(1);label.setGravity(Gravity.CENTER);label.setMinLines(2);label.setMaxLines(2);
-            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(-1,-2);labelParams.topMargin=ui.dpSize(14);label.setLayoutParams(labelParams);
-            tile.addView(identity);
-            if(app==null){TextView unavailable=ui.text("Not installed",12,MainActivity.MUTED);unavailable.setGravity(Gravity.CENTER);tile.addView(unavailable);}
-            tile.setFocusable(true);tile.setClickable(true);tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            tile.setContentDescription(app==null?name+", not installed. Manage shortcut":"Open "+name);
-            tile.setAccessibilityDelegate(new View.AccessibilityDelegate(){
-                @Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){
-                    super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());
-                }
-            });
-            tile.setOnClickListener(v->{if(!ui.isWorking()){if(app==null)options(pkg,name);else new Emulation(ui,store).launchApp(pkg);}});
-            tile.setOnLongClickListener(v->{if(!ui.isWorking())options(pkg,name);return true;});
-            paint(tile,false);tile.setOnFocusChangeListener((v,focused)->paint(tile,focused));
-            LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,-2,1);
-            cell.setMargins(ui.dpSize(5),ui.dpSize(6),ui.dpSize(5),ui.dpSize(6));row.addView(tile,cell);
+            items.add(new HorizontalGameShelf.Item(pkg,name,pkg,app==null?"Not installed":"",null));
         }
-        int remainder=store.emulators().length()%columns;
-        if(remainder!=0)for(int i=remainder;i<columns;i++){
-            View spacer=new View(ui);spacer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams cell=new LinearLayout.LayoutParams(0,0,1);cell.setMargins(ui.dpSize(5),0,ui.dpSize(5),0);row.addView(spacer,cell);
-        }
-    }
-    private void paint(LinearLayout tile,boolean focused){
-        android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,14);
-        if(focused)background.setStroke(ui.dpSize(2),MainActivity.ORANGE);
-        tile.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ff7e3a),
-                background,ui.rounded(android.graphics.Color.WHITE,14)));
+        HorizontalGameShelf shelf=new HorizontalGameShelf(ui,false,items,null,item->{
+            if(installed.containsKey(item.pkg))new Emulation(ui,store).launchApp(item.pkg);
+            else options(item.pkg,item.name);
+        });
+        shelf.setTag("emulatorShelf");shelf.setItemTagPrefix("emulator:");
+        shelf.setSecondaryAction(item->options(item.pkg,item.name));
+        parent.addView(shelf,new LinearLayout.LayoutParams(-1,ui.dpSize(222)));
     }
     private void manage(Map<String,Emulation.App> installed){
         ArrayList<String> names=new ArrayList<>(),packages=new ArrayList<>();

@@ -266,7 +266,7 @@ final class RecompScreen {
                             hidden?"Change your filters or reveal missing artwork in Settings.":"Try another status, platform or search.");
             return;
         }
-        RecompLibrary.Game selected=findSelected(games);if(selected==null)selected=games.get(0);
+        RecompLibrary.Game selected=pendingShelfSession==null?null:findSelected(games);if(selected==null)selected=games.get(0);
         selectedGame=selected.id;setBackdrop(selected);
         renderShelf(games,selected);
     }
@@ -277,8 +277,13 @@ final class RecompScreen {
         return items;
     }
     private void renderShelf(List<RecompLibrary.Game> games,RecompLibrary.Game selected){
+        TextView title=ui.heading(selected.name,20,MainActivity.INK);title.setGravity(Gravity.CENTER);
+        title.setTag("recompSelectedTitle");title.setMinLines(screenWidthDp()>=760?1:2);title.setEllipsize(null);
+        title.setPadding(ui.dpSize(12),ui.dpSize(3),ui.dpSize(12),ui.dpSize(3));
+        title.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        results.addView(title,new LinearLayout.LayoutParams(-1,-2));
         shelf=new HorizontalGameShelf(ui,true,shelfItems(games),item->{
-            selectedGame=item.id;
+            selectedGame=item.id;title.setText(item.name);
             for(RecompLibrary.Game game:games)if(game.id.equals(item.id)){setBackdrop(game);break;}
         },item->{
             selectedGame=item.id;

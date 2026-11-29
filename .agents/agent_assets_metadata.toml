@@ -308,3 +308,17 @@ mtime_ms = 1795975116013
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/43c11157-2c2a-4635-844c-3b27504b514d/42344218-968e-4f58-82a5-89f2dedb03c9"
 storage_version_token = "1795975133877333"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "01qTjPafX_Z5O63F39Lm0"
+uri = "file://generated-artifacts/modport/Statix-0.8.12-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.12 APK"
+description = "Cover-only recomp carousel with the selected title centered above it. Emulators now use an icon-and-name carousel with launch, Manage and long-press actions preserved. Same signing identity for an in-place update."
+logical_id = "76cb0e26-82d5-4188-9c62-d59eff9ab01b"
+content_hash = "sha256:329744b650685653f7c310adf8a4a7676a0db3bbcdb798c82044f6dd3ad8551e"
+size = 2841458
+mtime_ms = 1795976299480
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/76cb0e26-82d5-4188-9c62-d59eff9ab01b/2f7b286a-f275-4030-acbd-d25bb47d8d4e"
+storage_version_token = "1795976318801319"
+content_type = "application/octet-stream"

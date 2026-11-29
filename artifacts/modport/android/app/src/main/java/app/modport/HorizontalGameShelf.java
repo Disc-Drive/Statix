@@ -28,9 +28,13 @@ final class HorizontalGameShelf extends RecyclerView {
     private long nextId;
     private int cursor,pending=-1,cardWidth;
     private String lastSelected="";
+    private String itemTagPrefix;
+    private Consumer<Item> secondaryAction;
+    private boolean touchBrowsing;
 
     HorizontalGameShelf(MainActivity ui,boolean covers,List<Item> items,Consumer<Item> selected,Consumer<Item> activate){
         super(ui);this.ui=ui;this.covers=covers;this.selected=selected;this.activate=activate;
+        itemTagPrefix=covers?"recomp:":"installed:";
         cardWidth=ui.dpSize(covers?166:246);
         layout=new LinearLayoutManager(ui,LinearLayoutManager.HORIZONTAL,false);
         layout.setInitialPrefetchItemCount(2);setLayoutManager(layout);
@@ -40,7 +44,16 @@ final class HorizontalGameShelf extends RecyclerView {
         adapter.setHasStableIds(true);setAdapter(adapter);replace(items);
         addOnScrollListener(new OnScrollListener(){
             @Override public void onScrolled(RecyclerView view,int dx,int dy){finishPendingFocus();}
-            @Override public void onScrollStateChanged(RecyclerView view,int state){finishPendingFocus();}
+            @Override public void onScrollStateChanged(RecyclerView view,int state){
+                finishPendingFocus();
+                if(state==SCROLL_STATE_DRAGGING)touchBrowsing=true;
+                if(state==SCROLL_STATE_IDLE&&touchBrowsing){
+                    touchBrowsing=false;
+                    int index=layout.findFirstCompletelyVisibleItemPosition();
+                    if(index<0)index=layout.findFirstVisibleItemPosition();
+                    if(index>=0)focusIndex(index);
+                }
+            }
         });
         addOnChildAttachStateChangeListener(new OnChildAttachStateChangeListener(){
             public void onChildViewAttachedToWindow(View view){post(()->finishPendingFocus());}
@@ -63,9 +76,11 @@ final class HorizontalGameShelf extends RecyclerView {
         items=copy;for(Item item:items)stableIds.computeIfAbsent(item.id,key->nextId++);
         cursor=Math.min(cursor,Math.max(0,items.size()-1));
         int retained=positionOf(focused);if(retained>=0)cursor=retained;
-        pending=-1;difference.dispatchUpdatesTo(adapter);
+        pending=-1;difference.dispatchUpdatesTo(adapter);emitSelection();
     }
     int itemCount(){return items.size();}
+    void setItemTagPrefix(String prefix){itemTagPrefix=prefix;}
+    void setSecondaryAction(Consumer<Item> action){secondaryAction=action;}
     Bundle saveSession(){
         Bundle state=new Bundle();state.putParcelable("layout",layout.onSaveInstanceState());
         state.putInt("cursor",cursor);state.putBoolean("focused",hasFocus());
@@ -84,6 +99,7 @@ final class HorizontalGameShelf extends RecyclerView {
     int selectedIndex(){return cursor;}
     void focusIndex(int position){
         if(items.isEmpty())return;
+        touchBrowsing=false;
         cursor=Math.max(0,Math.min(items.size()-1,position));pending=cursor;
         emitSelection();
         ViewHolder holder=findViewHolderForAdapterPosition(cursor);
@@ -107,11 +123,11 @@ final class HorizontalGameShelf extends RecyclerView {
         }
         if(!covers||h<=0)return;
         int maximum=Math.min(ui.dpSize(420),Math.max(ui.dpSize(108),w-ui.dpSize(24)));
-        int width=Math.min(maximum,Math.max(ui.dpSize(180),Math.round((h-ui.dpSize(68))*2f/3f)+ui.dpSize(16)));
+        int width=Math.min(maximum,Math.max(ui.dpSize(148),Math.round((h-ui.dpSize(31))*2f/3f)+ui.dpSize(16)));
         if(width!=cardWidth){cardWidth=width;post(()->{if(!isComputingLayout())adapter.notifyDataSetChanged();});}
     }
     private void paint(View tile,boolean focus){
-        android.graphics.drawable.GradientDrawable background=ui.rounded(MainActivity.SURFACE,12);
+        android.graphics.drawable.GradientDrawable background=ui.rounded(covers?Color.TRANSPARENT:MainActivity.SURFACE,12);
         if(focus)background.setStroke(ui.dpSize(2),MainActivity.ORANGE);
         tile.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ff7e3a),
                 background,ui.rounded(Color.WHITE,12)));
@@ -128,27 +144,28 @@ final class HorizontalGameShelf extends RecyclerView {
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             tile.addView(image,new LinearLayout.LayoutParams(covers?-1:ui.dpSize(76),covers?0:ui.dpSize(76),covers?1:0));
             if(covers){
-                identity=ui.column();identity.setPadding(0,ui.dpSize(8),0,0);
-                title=ui.heading("",16,MainActivity.INK);title.setGravity(Gravity.CENTER);
-                title.setMinLines(2);title.setEllipsize(null);
-                identity.addView(title,new LinearLayout.LayoutParams(-1,-2));
+                identity=null;title=null;subtitle=null;
             }else{
                 identity=AppIcons.row(ui,"","",22,MainActivity.INK);
                 title=(TextView)identity.getChildAt(1);title.setMaxLines(2);title.setMinLines(2);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 identity.removeViewAt(0);title.setGravity(Gravity.CENTER);identity.setPadding(0,ui.dpSize(12),0,0);
+                tile.addView(identity,new LinearLayout.LayoutParams(-1,-2));
+                subtitle=ui.text("",11,MainActivity.MUTED);subtitle.setSingleLine(true);
+                subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);tile.addView(subtitle);
             }
-            tile.addView(identity,new LinearLayout.LayoutParams(-1,-2));
-            subtitle=ui.text("",11,MainActivity.MUTED);subtitle.setSingleLine(true);
-            subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            if(!covers)tile.addView(subtitle);
             tile.setFocusable(true);tile.setFocusableInTouchMode(true);tile.setClickable(true);tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             tile.setAccessibilityDelegate(new View.AccessibilityDelegate(){
                 @Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){
                     super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());
                 }
             });
-            tile.setOnClickListener(v->{int index=getBindingAdapterPosition();if(index>=0&&!ui.isWorking())activate.accept(items.get(index));});
+            tile.setOnClickListener(v->{int index=getBindingAdapterPosition();if(index>=0&&!ui.isWorking()){cursor=index;emitSelection();activate.accept(items.get(index));}});
+            tile.setOnLongClickListener(v->{
+                int index=getBindingAdapterPosition();
+                if(index<0||secondaryAction==null||ui.isWorking())return false;
+                secondaryAction.accept(items.get(index));return true;
+            });
             tile.setOnFocusChangeListener((v,focus)->{
                 paint(tile,focus);int index=getBindingAdapterPosition();
                 if(focus&&index>=0){cursor=index;emitSelection();}
@@ -168,10 +185,15 @@ final class HorizontalGameShelf extends RecyclerView {
             Item item=items.get(position);
             LayoutParams size=new LayoutParams(cardWidth,covers?LayoutParams.MATCH_PARENT:ui.dpSize(202));
             size.setMargins(0,0,ui.dpSize(10),0);card.tile.setLayoutParams(size);
-            card.tile.setTag((covers?"recomp:":"installed:")+item.id);
-            card.title.setText(item.name);card.subtitle.setText(item.subtitle);
-            card.subtitle.setVisibility(covers||item.subtitle.isEmpty()?View.GONE:View.VISIBLE);
+            card.tile.setTag(itemTagPrefix+item.id);
+            if(!covers){
+                card.title.setText(item.name);card.subtitle.setText(item.subtitle);
+                card.subtitle.setVisibility(item.subtitle.isEmpty()?View.GONE:View.VISIBLE);
+            }
             card.tile.setContentDescription((covers?"":"Open ")+item.name+(item.subtitle.isEmpty()?"":", "+item.subtitle)+(covers?", details":""));
+            if("emulator:".equals(itemTagPrefix)&&"Not installed".equals(item.subtitle))
+                card.tile.setContentDescription(item.name+", not installed. Manage shortcut");
+            card.tile.setLongClickable(secondaryAction!=null);
             if(covers){
                 Artwork.bind(card.image,item.artwork,"cover");
             }else{

@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
     private LinearLayout screen, content, catalogList;
     private BottomNavigation bottomNavigation;
     private RecompScreen currentRecomps;
-    private Bundle browserSession,homeShelfSession;
+    private Bundle browserSession,homeShelfSession,emulatorShelfSession;
     private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
     private boolean hasResumed;
     private boolean busy = false, recompLoadAttempted = false;
@@ -72,6 +72,7 @@ public final class MainActivity extends Activity {
                 String page=destination(saved.getString("activePage","Home"));
                 tab=Arrays.asList(BottomNavigation.PAGES).contains(page)?page:"Home";
                 browserSession=saved.getBundle("browserSession");homeShelfSession=saved.getBundle("homeShelfSession");
+                emulatorShelfSession=saved.getBundle("emulatorShelfSession");
             }
         }
         try {
@@ -119,6 +120,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         captureViewSession();out.putBoolean("statixSession",true);out.putString("activePage",tab);
         out.putBundle("browserSession",browserSession);out.putBundle("homeShelfSession",homeShelfSession);
+        out.putBundle("emulatorShelfSession",emulatorShelfSession);
         out.putString("pendingRomArtwork",pendingRomArtwork);
         out.putString("pendingModId",pendingModId);
         super.onSaveInstanceState(out);
@@ -267,6 +269,8 @@ public final class MainActivity extends Activity {
         View root=findViewById(android.R.id.content);
         HorizontalGameShelf home=root==null?null:root.findViewWithTag("installedShelf");
         if(home!=null)homeShelfSession=home.saveSession();
+        HorizontalGameShelf emulators=root==null?null:root.findViewWithTag("emulatorShelf");
+        if(emulators!=null)emulatorShelfSession=emulators.saveSession();
     }
     private void render() {
          captureViewSession();currentRecomps=null;
@@ -307,7 +311,11 @@ public final class MainActivity extends Activity {
             case "Recomps":
                 currentRecomps=new RecompScreen(this,store);currentRecomps.restoreSession(browserSession);
                 currentRecomps.render(content);break;
-             case "Emulators": new EmulatorsScreen(this,store).render(content); break;
+             case "Emulators":
+                 new EmulatorsScreen(this,store).render(content);
+                 HorizontalGameShelf emulators=content.findViewWithTag("emulatorShelf");
+                 if(emulators!=null)emulators.restoreSession(emulatorShelfSession);
+                 break;
              case "Downloads": new RecompScreen(this,store).renderDownloads(content); break;
             case "Library": renderLibrary(); break;
             case "Settings": renderSettings(); break;
@@ -499,7 +507,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.11\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.12\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
