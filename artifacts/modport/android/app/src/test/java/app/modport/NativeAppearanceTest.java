@@ -70,7 +70,7 @@ public class NativeAppearanceTest {
         for(String tab:new String[]{"Home","Recomps","Games","ROMs","Emulators","Downloads","Settings","Library"}) {
             activity.navigate(tab);
             render(activity,tab.toLowerCase(Locale.ROOT)+"-landscape",1920,1080);
-            assertNotNull(findText(activity.findViewById(android.R.id.content),"MODPORT"));
+            assertNotNull(findText(activity.findViewById(android.R.id.content),"STATIX"));
         }
         activity.finish();
     }
@@ -102,9 +102,63 @@ public class NativeAppearanceTest {
             if(image.getHeight()>120&&image.getGlobalVisibleRect(bounds)&&bounds.height()>=image.getHeight()-4)visibleTile=true;
         }
         assertTrue("A complete artwork tile must be visible without scrolling",visibleTile);
+        if(new File(System.getProperty("modport.catalogFixture","/nonexistent")).isFile()){
+            int realCovers=0;
+            for(int attempt=0;attempt<40;attempt++){
+                Shadows.shadowOf(Looper.getMainLooper()).idle();realCovers=0;
+                for(ImageView image:images){
+                    Rect bounds=new Rect();
+                    if(image.getHeight()>120&&image.getHeight()>image.getWidth()
+                            &&image.getDrawable() instanceof android.graphics.drawable.BitmapDrawable
+                            &&image.getGlobalVisibleRect(bounds)&&bounds.height()>=image.getHeight()-4)realCovers++;
+                }
+                if(realCovers>=4)break;Thread.sleep(25);
+            }
+            assertTrue("Visible covers must contain real decoded art, not just title placeholders",realCovers>=4);
+        }
         View tools=findDescription(root,"Tools");assertNotNull(tools);assertTrue(tools.isFocusable());
         assertTrue(tools.requestFocusFromTouch());assertTrue(tools.hasFocus());
         activity.navigate("Home");activity.finish();
+    }
+    @Test public void everyPageIsReachableFromTheRecompBottomNavigation() throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        for(String destination:new String[]{"Home","ROMs","Games","Emulators","Downloads","Settings","Recomps"}){
+            View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+            View navigation=root.findViewWithTag("mainNavigation");assertNotNull(navigation);
+            TextView button=findText(navigation,destination);assertNotNull(button);
+            Rect bounds=new Rect();assertTrue(button.getGlobalVisibleRect(bounds));
+            assertTrue(bounds.bottom<=1080);assertTrue(button.performClick());
+            root=activity.findViewById(android.R.id.content);
+            assertEquals("active",findText(root.findViewWithTag("mainNavigation"),destination).getTag());
+            assertNotNull(findText(root,"STATIX"));
+            findText(root.findViewWithTag("mainNavigation"),"Recomps").performClick();
+        }
+        activity.finish();
+    }
+    @Test public void centeredStatusTabsSitAboveAPersistentPlatformDropdown() throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
+        LinearLayout tabs=root.findViewWithTag("recompStatusTabs");
+        TextView selector=root.findViewWithTag("recompPlatformSelector");
+        assertNotNull(tabs);assertNotNull(selector);assertEquals(5,tabs.getChildCount());
+        int[] position=new int[2],subtitlePosition=new int[2];tabs.getLocationOnScreen(position);
+        selector.getLocationOnScreen(subtitlePosition);
+        assertTrue(subtitlePosition[1]>=position[1]+tabs.getHeight());
+        int contentCenter=position[0]+(tabs.getChildAt(0).getLeft()+tabs.getChildAt(4).getRight())/2;
+        assertEquals(960,contentCenter,20);
+        assertTrue(selector.isFocusable());assertTrue(selector.getText().toString().startsWith("All"));
+        selector.performClick();
+        android.app.AlertDialog dialog=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        ListView choices=dialog.getListView();String wanted=store.recomps().getJSONObject(0).getString("platform");
+        int selected=-1;
+        for(int i=0;i<choices.getAdapter().getCount();i++)
+            if(wanted.equals(choices.getAdapter().getItem(i).toString()))selected=i;
+        assertTrue(selected>=0);choices.performItemClick(null,selected,selected);
+        assertEquals(wanted,context.getSharedPreferences("recomp_browser",0).getString("platform",""));
+        assertEquals("Name A–Z",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
+        activity.navigate("Settings");activity.navigate("Recomps");
+        selector=activity.findViewById(android.R.id.content).findViewWithTag("recompPlatformSelector");
+        assertTrue(selector.getText().toString().startsWith(wanted));activity.finish();
     }
     @Test public void installedGameTilesKeepTheirAppIconsAndLaunchActions() throws Exception {
         org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());

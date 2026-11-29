@@ -13,7 +13,7 @@ import android.widget.*;
 import org.json.*;
 import java.util.*;
 
-/** Native game-port library presented as Modport. */
+/** Native game-port library presented as Statix. */
 final class RecompScreen {
     private static final String PREFS="recomp_browser";
     private final MainActivity ui;
@@ -53,32 +53,27 @@ final class RecompScreen {
         LinearLayout shell=ui.column();shell.setPadding(ui.dpSize(18),ui.dpSize(7),ui.dpSize(18),ui.dpSize(9));
         parent.addView(shell,new LinearLayout.LayoutParams(-1,-1));
         LinearLayout header=ui.row();header.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout brand=AppIcons.row(ui,"MODPORT",ui.getPackageName(),18,MainActivity.WHITE);
+        LinearLayout brand=AppIcons.row(ui,"STATIX",ui.getPackageName(),18,MainActivity.WHITE);
         ((TextView)brand.getChildAt(1)).setTextColor(ui.isLightAppearance()?MainActivity.INK:MainActivity.ORANGE);
-        header.addView(brand,new LinearLayout.LayoutParams(landscape?ui.dpSize(152):0,-2,landscape?0:1));
-        if(landscape) {
-            HorizontalScrollView statusScroll=new HorizontalScrollView(ui);
-            statusScroll.setHorizontalScrollBarEnabled(false);
-            statusRow=ui.row();statusRow.setPadding(0,0,ui.dpSize(4),0);
-            statusScroll.addView(statusRow);
-            header.addView(statusScroll,new LinearLayout.LayoutParams(0,-2,1));
-        }
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         iconButton(header,"↻","Refresh catalog",()->refresh(ui,store));
         iconButton(header,"⌕","Search",this::openSearch);
         iconButton(header,"⇅","Sort and filters",this::showFilters);
         iconButton(header,"⋯","Tools",this::showTools);
         shell.addView(header);
-        if(!landscape) {
-            HorizontalScrollView statusScroll=new HorizontalScrollView(ui);
-            statusScroll.setHorizontalScrollBarEnabled(false);
-            statusRow=ui.row();statusScroll.addView(statusRow);shell.addView(statusScroll);
-        }
+        HorizontalScrollView statusScroll=new HorizontalScrollView(ui);
+        statusScroll.setHorizontalScrollBarEnabled(false);statusScroll.setFillViewport(true);
+        statusScroll.setPadding(ui.dpSize(8),ui.dpSize(7),0,ui.dpSize(7));
+        statusScroll.setBackground(ui.rounded(ui.isLightAppearance()?MainActivity.SURFACE:Color.argb(150,9,15,22),14));
+        statusRow=ui.row();statusRow.setTag("recompStatusTabs");statusRow.setGravity(Gravity.CENTER);
+        statusScroll.addView(statusRow);
+        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);
+        statusParams.setMargins(0,ui.dpSize(9),0,0);shell.addView(statusScroll,statusParams);
         drawStatusChips(landscape);
 
-        HorizontalScrollView platformScroll=new HorizontalScrollView(ui);
-        platformScroll.setHorizontalScrollBarEnabled(false);
-        platformRow=ui.row();platformRow.setPadding(0,ui.dpSize(4),0,ui.dpSize(5));
-        platformScroll.addView(platformRow);shell.addView(platformScroll);
+        platformRow=ui.row();platformRow.setGravity(Gravity.CENTER);
+        platformRow.setPadding(0,ui.dpSize(5),0,ui.dpSize(5));
+        shell.addView(platformRow);
         drawPlatformChips();
 
         searchControls=ui.row();searchControls.setGravity(Gravity.CENTER_VERTICAL);
@@ -173,13 +168,23 @@ final class RecompScreen {
     }
     private void drawPlatformChips() {
         if(platformRow==null)return;platformRow.removeAllViews();
-        chip(platformRow,"All platforms  ·  "+gameCount(),platform.equals("All platforms"),()->{
-            platform="All platforms";persist("platform",platform);drawPlatformChips();fill();
+        String label="All platforms".equals(platform)?"All":platform;
+        TextView subtitle=ui.heading(label+"  ▾",22,MainActivity.INK);
+        subtitle.setTag("recompPlatformSelector");subtitle.setContentDescription("Select platform: "+label);
+        subtitle.setGravity(Gravity.CENTER);subtitle.setMinHeight(ui.dpSize(48));
+        subtitle.setPadding(ui.dpSize(18),0,ui.dpSize(18),0);
+        subtitle.setFocusable(true);subtitle.setClickable(true);
+        subtitle.setOnClickListener(v->showPlatforms());
+        subtitle.setOnFocusChangeListener((v,focused)->subtitle.setBackground(
+                focused?ui.rounded(MainActivity.SURFACE,12):null));
+        platformRow.addView(subtitle,new LinearLayout.LayoutParams(-2,-2));
+    }
+    private void showPlatforms(){
+        List<String> values=new ArrayList<>();values.add("All");values.addAll(platformCounts().keySet());
+        chooseValue("Platform",values,"All platforms".equals(platform)?"All":platform,value->{
+            platform="All".equals(value)?"All platforms":value;limit=48;persist("platform",platform);
+            drawPlatformChips();drawStatusChips(screenWidthDp()>=760);fill();
         });
-        for(Map.Entry<String,Integer> item:platformCounts().entrySet())
-            chip(platformRow,item.getKey()+"  ·  "+item.getValue(),platform.equals(item.getKey()),()->{
-                platform=item.getKey();persist("platform",platform);drawPlatformChips();fill();
-            });
     }
 
     private List<RecompLibrary.Game> selectGames() {
@@ -350,7 +355,7 @@ final class RecompScreen {
     private void updateFilterLabel(){if(filterButton!=null)filterButton.setText("Filter · "+filterLabel()+"  ▾");}
     private void showTools() {
         String[] tools={"Dashboard","ROM collection","Installed games","Emulators","Downloads","Settings","Refresh catalog"};
-        new AlertDialog.Builder(ui).setTitle("Modport tools").setItems(tools,(d,w)->{
+        new AlertDialog.Builder(ui).setTitle("Statix tools").setItems(tools,(d,w)->{
             switch(w){case 0:ui.navigate("Home");break;case 1:ui.navigate("ROMs");break;case 2:ui.navigate("Games");break;
                 case 3:ui.navigate("Emulators");break;case 4:ui.navigate("Downloads");break;case 5:ui.navigate("Settings");break;
                 case 6:refresh(ui,store);break;}
@@ -442,7 +447,7 @@ final class RecompScreen {
                     (state.total>0?" · "+size(state.downloaded)+" / "+size(state.total):""),13,MainActivity.MUTED));
             String installState=record.optString("autoInstall",""),message="";
             if("awaitingPermission".equals(installState))message="Waiting for installer permission";
-            else if("permissionNeeded".equals(installState))message="Allow Modport to install this package";
+            else if("permissionNeeded".equals(installState))message="Allow Statix to install this package";
             else if("opened".equals(installState))message="Installer opened";
             else if("pending".equals(installState)&&state.code==DownloadManager.STATUS_SUCCESSFUL)message="Preparing installer";
             else if("failed".equals(installState))message=record.optString("installError","Install could not be prepared");

@@ -51,7 +51,7 @@ final class Artwork {
             int padding=Math.max(8,Math.round(bounds.width()*.09f));
             paint.setColor(Color.rgb(255,126,58));paint.setTextSize(bounds.width()*.052f);
             paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-            canvas.drawText("MODPORT",bounds.left+padding,bounds.top+padding*2,paint);
+            canvas.drawText("STATIX",bounds.left+padding,bounds.top+padding*2,paint);
             paint.setStrokeWidth(2);canvas.drawLine(bounds.left+padding,bounds.top+bounds.height()*.45f,
                     bounds.left+padding*3,bounds.top+bounds.height()*.45f,paint);
             android.text.TextPaint text=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -146,7 +146,7 @@ final class Artwork {
             if(!validUrl(current.toString()))throw new IOException("Unsupported artwork host");
             javax.net.ssl.HttpsURLConnection connection=(javax.net.ssl.HttpsURLConnection)current.openConnection();
             connection.setConnectTimeout(10000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent","Modport/0.4.0");
+            connection.setRequestProperty("User-Agent","Statix/0.8.3");
             try {
                 int code=connection.getResponseCode();
                 if(code>=300&&code<400){

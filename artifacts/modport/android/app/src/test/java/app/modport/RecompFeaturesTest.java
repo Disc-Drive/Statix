@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.*;
 import java.io.*;
 import java.nio.file.*;
+import java.util.*;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
@@ -252,7 +253,7 @@ public class RecompFeaturesTest {
         activity.navigate("Recomps");
         String text=allText(activity.findViewById(android.R.id.content));
         assertTrue(text.contains("Test Game"));
-        assertTrue(text.contains("MODPORT"));
+        assertTrue(text.contains("STATIX"));
         View details=findDetails(activity.findViewById(android.R.id.content));
         assertNotNull(details);details.performClick();
         Dialog release=org.robolectric.shadows.ShadowDialog.getLatestDialog();
@@ -266,6 +267,14 @@ public class RecompFeaturesTest {
         String json=new String(Files.readAllBytes(snapshot.toPath()),java.nio.charset.StandardCharsets.UTF_8);
         JSONArray entries=RecompCatalog.parse(json);
         assertTrue(entries.length()>100);
+        Set<String> covered=new java.util.HashSet<>(),games=new java.util.HashSet<>();
+        for(int i=0;i<entries.length();i++){
+            JSONObject entry=entries.getJSONObject(i);String key=RecompLibrary.key(entry);games.add(key);
+            if(!Artwork.source(entry,"cover").isEmpty())covered.add(key);
+        }
+        assertTrue("Real cover coverage must not collapse back to a tiny allowlist",covered.size()>500);
+        assertTrue("Most catalog games should have English covers",covered.size()>.70*games.size());
+        System.out.println("English covers available for "+covered.size()+" of "+games.size()+" games.");
         System.out.println("Parsed "+entries.length()+" real Android release entries from Recompa.");
     }
     private String allText(View view) {

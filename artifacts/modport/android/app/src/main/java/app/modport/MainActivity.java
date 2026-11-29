@@ -103,7 +103,7 @@ public final class MainActivity extends Activity {
     }
     void installRecomp(JSONObject record) {
         if(autoInstaller!=null)autoInstaller.request(record);
-        else showError("The installer is not ready. Reopen Modport and try again.");
+        else showError("The installer is not ready. Reopen Statix and try again.");
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putString("pendingModId",pendingModId); out.putString("tab",tab);
@@ -232,20 +232,19 @@ public final class MainActivity extends Activity {
         if("Recomps".equals(tab)){
             content=column();
             screen.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-            setContentView(screen);screen.requestApplyInsets();
-            new RecompScreen(this,store).render(content);
-            maybeRefreshRecomps();
-            return;
-        }
+        }else{
         LinearLayout header=row(); header.setPadding(dp(18),dp(2),dp(16),dp(2)); header.setBackgroundColor(NAVY);
-        LinearLayout brand=AppIcons.row(this,"MODPORT",getPackageName(),19,WHITE);
+        LinearLayout brand=AppIcons.row(this,"STATIX",getPackageName(),19,WHITE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         TextView badge=text("POCKET LIBRARY",10,MUTED); badge.setTypeface(Typeface.MONOSPACE); header.addView(badge);
         screen.addView(header);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
         content=column(); content.setPadding(dp(22),dp(13),dp(22),dp(20));
         scroll.addView(content); screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        }
          LinearLayout nav=row(); nav.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+         nav.setGravity(Gravity.CENTER);
+         nav.setTag("mainNavigation");
           nav.setPadding(dp(10),dp(3),dp(10),dp(3)); nav.setBackgroundColor(NAVY);
          for (String name : new String[]{"Home","Recomps","ROMs","Games","Emulators","Downloads","Settings"}) {
             Button b=button(name,false,()->navigate(name));
@@ -266,6 +265,7 @@ public final class MainActivity extends Activity {
              LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(46)); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
         }
          HorizontalScrollView navScroll=new HorizontalScrollView(this);
+         navScroll.setFillViewport(true);
          navScroll.setBackgroundColor(NAVY);
          navScroll.setHorizontalScrollBarEnabled(false);navScroll.addView(nav);
           navScroll.post(()->{
@@ -466,11 +466,11 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(appearance);
-        note(content,"Recomps & emulation","Modport does not bundle game files or emulator cores.");
+        note(content,"Recomps & emulation","Statix does not bundle game files or emulator cores.");
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Modport 0.8.3\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.3\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
@@ -550,7 +550,7 @@ public final class MainActivity extends Activity {
         if(target!=null)body.addView(AppIcons.row(this,target.title,target.pkg,17,WHITE));
         else body.addView(text("App: "+(pkg.isEmpty()?"Not assigned":pkg),13,LIME));
         body.addView(text("Version: "+mod.optString("version","local"),13,LIME));
-        body.addView(text(mod.optString("instructions","Choose the directory the game or launcher documents for file-based mods. The ZIP’s paths are copied relative to that directory, unchanged. Modport cannot infer where an arbitrary game expects its mods."),14,WHITE));
+        body.addView(text(mod.optString("instructions","Choose the directory the game or launcher documents for file-based mods. The ZIP’s paths are copied relative to that directory, unchanged. Statix cannot infer where an arbitrary game expects its mods."),14,WHITE));
         if(mod.has("source")) {
             body.addView(text("Unverified author/source:\n"+mod.optString("source")+
                     "\nDownload:\n"+mod.optString("url")+"\nSHA-256:\n"+mod.optString("sha256"),11,LIME));
@@ -574,7 +574,7 @@ public final class MainActivity extends Activity {
                             mod.optString("url"),()->download(mod))));
         }
         if(installed==null) body.addView(button("Remove from library/catalog",false,()->confirm("Remove this entry?",
-                "Deletes only this downloaded package and listing from Modport. It does not change any game files.",
+                "Deletes only this downloaded package and listing from Statix. It does not change any game files.",
                 ()->work("Removing package",()->{
                     if(mod.has("archive")&&!store.archive(mod).delete()) throw new IOException("Could not delete the downloaded ZIP.");
                     for(int i=store.mods().length()-1;i>=0;i--) if(store.mods().optJSONObject(i).optString("id").equals(mod.optString("id"))) store.mods().remove(i);
@@ -604,7 +604,7 @@ public final class MainActivity extends Activity {
         String pkg=mod.optString("gamePackage");
         if(pkg.isEmpty()||game(pkg)==null) {message("Assign an installed target first","Tap Assign target app and select your installed game or launcher.");return;}
         confirm("Choose the game’s mod folder",
-                "Close the game, then select its documented writable mods folder. ZIP paths are copied relative to that folder. Choosing the wrong folder will not activate the mod.\n\nAndroid/data and Android/obb are protected on recent Android versions. Modport does not bypass this restriction.",
+                "Close the game, then select its documented writable mods folder. ZIP paths are copied relative to that folder. Choosing the wrong folder will not activate the mod.\n\nAndroid/data and Android/obb are protected on recent Android versions. Statix does not bypass this restriction.",
                 ()->{
                     pendingModId=mod.optString("id");
                     Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -620,7 +620,7 @@ public final class MainActivity extends Activity {
         Uri uri=data.getData();
         if(request==PICK_ROM_FOLDER) {
             if((data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION)==0) {
-                message("Read access not granted","Choose a folder Android allows Modport to read.");return;
+                message("Read access not granted","Choose a folder Android allows Statix to read.");return;
             }
             try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
             catch(SecurityException e){message("Folder permission unavailable","Android did not grant persistent read access. Choose the folder again.");return;}
@@ -669,7 +669,7 @@ public final class MainActivity extends Activity {
         url.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
         url.setSingleLine(true);
         LinearLayout body=dialogBody();
-        body.addView(text("Add a trusted public Modport JSON catalog (formatVersion 1). No accounts or keys are needed. Generic Nexus, GitHub, or mod-page URLs are not catalog feeds.",14,WHITE));body.addView(url);
+        body.addView(text("Add a trusted public Statix-compatible JSON catalog (formatVersion 1). No accounts or keys are needed. Generic Nexus, GitHub, or mod-page URLs are not catalog feeds.",14,WHITE));body.addView(url);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Add catalog source").setView(body)
                 .setNegativeButton("Cancel",null).setPositiveButton("Load source",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{

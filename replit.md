@@ -1,4 +1,4 @@
-# Modport
+# Statix
 
 A native Android frontend for recomps and emulation on gaming handhelds.
 
@@ -36,6 +36,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 
 ## Product
 
+- Statix is the working name; the user said "Statix is ok for now. I'll revisit it later." Keep the existing Android application ID and signing key so updates preserve their library.
 - The user pivoted away from mods because they are not widely available: "This is now a frontend for recomps and emulation."
 - The requested product is an installable Android APK, not a website. The existing web version is only a prototype with illustrative demo content.
 - Retroid Pocket Nova is the current sole target because it is the only device the user has handy to test with.
@@ -58,11 +59,12 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Keep Modport independent, not a Recompa fork. Match Recompa's actual Classic screens and interactions closely, not just its visual style.
 - Add targeted improvements to that baseline rather than repeatedly inventing a different design. The user cited optional driver selection as an example of a later addition.
 - Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
+- Keep navigation visible on Recomps as well as other pages. Center the status tabs above a separate platform subtitle; tapping that subtitle opens the platform selector.
 
 ## Gotchas
 
 - Saved light appearance changes the content palette, not the dark framework dialog theme. Native chooser rows need matched dark backgrounds and light text, including selected/focused rows.
-- Catalog base titles can themselves be Spanish even with English descriptions. Its IGDB links can point to unrelated games, hacks, or foreign editions. English artwork approval requires inspecting the image, not trusting the URL, host, device locale, or catalog default. Keep the English-title portrait fallback for unreviewed artwork.
+- Catalog base titles can themselves be Spanish even with English descriptions. Its IGDB links can point to unrelated games, hacks, or foreign editions. Review the actual images, not just their host or metadata, and pin approved URLs. Do not restrict the whole catalog to a handful of covers: the user reported that this removed essentially all artwork. Verified square/wide originals must remain visible within portrait frames, not be rejected by aspect ratio. Use English-title posters only when a real English cover is unavailable.
 
 ## Pointers
 

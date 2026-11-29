@@ -14,7 +14,7 @@
         </intent>
     </queries>
     <application
-        android:label="Modport"
+        android:label="Statix"
         android:icon="@drawable/ic_modport"
         android:theme="@style/AppTheme"
         android:allowBackup="false"

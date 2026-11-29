@@ -227,7 +227,7 @@ final class RecompDetails {
         JSONArray assets=selectedBuild.optJSONArray("assets");
         if(assets==null||assets.length()==0)return;
         LinearLayout section=section("Game files");
-        section.addView(ui.text("This port requires an original game copy. Modport does not include game data.",13,MainActivity.MUTED));
+        section.addView(ui.text("This port requires an original game copy. Statix does not include game data.",13,MainActivity.MUTED));
         for(int i=0;i<Math.min(assets.length(),12);i++) {
             JSONObject asset=assets.optJSONObject(i);if(asset==null)continue;
             String label=asset.optString("label",asset.optString("id","Game data"));

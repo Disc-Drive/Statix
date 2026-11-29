@@ -140,3 +140,31 @@ mtime_ms = 1795919097350
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b5a335b3-7936-4f93-86a1-a33028c0c1a5/fbc18a68-044b-46eb-be56-a06c87c3b44d"
 storage_version_token = "1795919261802643"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "mz1WlcLkD8zcGTREW8kjK"
+uri = "file://generated-artifacts/modport/Statix-0.8.3-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.3 — Android APK"
+description = "Working Statix name and icon, English covers for over 600 games, separated status tabs and platform selector, and persistent bottom navigation. Same application ID and signing key: install over Modport without uninstalling."
+logical_id = "0d48070f-5226-40d4-a99d-a5eef371f92f"
+content_hash = "sha256:ab03ac5b9210862750cfd8a45b33da7844f09f8acbc0acf555be427a825c3b9e"
+size = 124389
+mtime_ms = 1795955470026
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/0d48070f-5226-40d4-a99d-a5eef371f92f/3cb15c13-ecd0-4e2e-8d7c-c2eb26a966d8"
+storage_version_token = "1795955584334888"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "X8ygoLjCKRRSaFF7gl0XO"
+uri = "file://generated-artifacts/modport/native-previews/recomps-landscape.png"
+type = "image"
+title = "Statix — native Android preview"
+description = "The updated recomp screen with real cover art, centered status tabs, a platform subtitle selector and the persistent navigation bar."
+logical_id = "2f618783-7daf-41b9-98d2-bede95a6ae4d"
+content_hash = "sha256:28e88e0de3de22ade9b06b39f6cc450f52b7599ce6e1bdce8127adb1d8b40a13"
+size = 913346
+mtime_ms = 1795955292105
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/2f618783-7daf-41b9-98d2-bede95a6ae4d/864252a5-9549-4855-99e7-3eab329282a8"
+storage_version_token = "1795955584929477"
+content_type = "image/png"
