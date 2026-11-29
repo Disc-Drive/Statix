@@ -115,7 +115,20 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if(busy)return;
+        View controls=findViewById(android.R.id.content).findViewWithTag("recompChromeToggle");
+        if("Recomps".equals(tab)&&controls!=null&&controls.isSelected()){controls.performClick();return;}
         if(!tab.equals("Recomps"))navigate("Recomps");else super.onBackPressed();
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        if("Recomps".equals(tab)&&(event.getKeyCode()==KeyEvent.KEYCODE_BUTTON_START||event.getKeyCode()==KeyEvent.KEYCODE_MENU)){
+            View root=findViewById(android.R.id.content);
+            View controls=root==null?null:root.findViewWithTag("recompChromeToggle");
+            if(controls!=null){
+                if(event.getAction()==KeyEvent.ACTION_UP)controls.performClick();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
     @Override protected void onDestroy() {
         if(autoInstaller!=null)autoInstaller.close();
@@ -265,6 +278,7 @@ public final class MainActivity extends Activity {
              LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(46)); lp.setMargins(dp(2),0,dp(2),0); nav.addView(b,lp);
         }
          HorizontalScrollView navScroll=new HorizontalScrollView(this);
+         navScroll.setTag("mainNavigationBar");
          navScroll.setFillViewport(true);
          navScroll.setBackgroundColor(NAVY);
          navScroll.setHorizontalScrollBarEnabled(false);navScroll.addView(nav);
@@ -470,7 +484,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.3\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.4\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

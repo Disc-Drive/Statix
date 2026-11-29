@@ -59,7 +59,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Keep Modport independent, not a Recompa fork. Match Recompa's actual Classic screens and interactions closely, not just its visual style.
 - Add targeted improvements to that baseline rather than repeatedly inventing a different design. The user cited optional driver selection as an example of a later addition.
 - Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
-- Keep navigation visible on Recomps as well as other pages. Center the status tabs above a separate platform subtitle; tapping that subtitle opens the platform selector.
+- Show navigation on Recomps as well as other pages. On Recomps, scrolling down should collapse the top controls and bottom navigation to give covers more room; scrolling up or using the always-visible controls toggle restores them. Keep the platform subtitle visible. Center the status tabs above the platform subtitle; tapping that subtitle opens the platform selector.
 
 ## Gotchas
 

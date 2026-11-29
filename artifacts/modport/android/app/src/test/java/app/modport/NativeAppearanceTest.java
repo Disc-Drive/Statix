@@ -135,6 +135,62 @@ public class NativeAppearanceTest {
         }
         activity.finish();
     }
+    @Test public void scrollingGivesCoversMoreRoomAndRestoresNavigationOnTheWayBack() throws Exception {
+        verifyScrollChrome(1920,1080,"recomps-expanded-landscape","recomps-compact-landscape");
+    }
+    @Test @Config(qualifiers="w411dp-h891dp-port-xhdpi")
+    public void portraitScrollingAlsoReclaimsTheNavigationSpace() throws Exception {
+        verifyScrollChrome(822,1782,"recomps-expanded-portrait","recomps-compact-portrait");
+    }
+    private void verifyScrollChrome(int width,int height,String expanded,String compact) throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View root=activity.findViewById(android.R.id.content);layout(root,width,height);
+        View header=root.findViewWithTag("recompCollapsibleHeader");
+        View navigation=root.findViewWithTag("mainNavigationBar");
+        View viewport=root.findViewWithTag("recompViewport");
+        View toggle=root.findViewWithTag("recompChromeToggle");
+        ScrollView scroll=root.findViewWithTag("recompGridScroll");
+        assertNotNull(scroll);int originalHeight=viewport.getHeight();
+        render(root,expanded,width,height);
+        scroll.scrollTo(0,activity.dpSize(100));settleChrome(root,width,height);
+        assertEquals(View.GONE,header.getVisibility());assertEquals(View.GONE,navigation.getVisibility());
+        assertTrue(toggle.isShown());assertTrue(root.findViewWithTag("recompPlatformSelector").isShown());
+        assertTrue("Collapsing chrome must actually enlarge the grid",viewport.getHeight()-originalHeight>=activity.dpSize(100));
+        System.out.println("Recomp viewport "+width+"x"+height+": "+originalHeight+" -> "+viewport.getHeight()+" pixels.");
+        render(root,compact,width,height);
+        // Even at the bottom, layout clamping must not count as scrolling back up.
+        scroll.scrollTo(0,scroll.getChildAt(0).getHeight());settleChrome(root,width,height);
+        assertEquals(View.GONE,header.getVisibility());
+        scroll.scrollTo(0,Math.max(0,scroll.getScrollY()-activity.dpSize(50)));settleChrome(root,width,height);
+        assertEquals(View.VISIBLE,header.getVisibility());assertEquals(View.VISIBLE,navigation.getVisibility());
+        assertEquals(originalHeight,viewport.getHeight());
+        // The always-visible button, Back and the controller's Start key prevent a hidden-navigation trap.
+        toggle.performClick();settleChrome(root,width,height);assertEquals(View.GONE,navigation.getVisibility());
+        activity.onBackPressed();settleChrome(root,width,height);
+        assertFalse(activity.isFinishing());assertEquals(View.VISIBLE,navigation.getVisibility());
+        for(int i=0;i<2;i++){
+            activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BUTTON_START));
+            activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BUTTON_START));
+            settleChrome(root,width,height);
+            assertEquals(i==0?View.GONE:View.VISIBLE,navigation.getVisibility());
+        }
+        toggle.performClick();settleChrome(root,width,height);
+        toggle.performClick();settleChrome(root,width,height);
+        assertEquals(View.VISIBLE,navigation.getVisibility());
+        toggle.performClick();settleChrome(root,width,height);
+        activity.navigate("Settings");
+        root=activity.findViewById(android.R.id.content);layout(root,width,height);
+        assertEquals(View.VISIBLE,root.findViewWithTag("mainNavigationBar").getVisibility());
+        activity.navigate("Recomps");
+        root=activity.findViewById(android.R.id.content);layout(root,width,height);
+        assertEquals(View.VISIBLE,root.findViewWithTag("recompCollapsibleHeader").getVisibility());
+        assertEquals(View.VISIBLE,root.findViewWithTag("mainNavigationBar").getVisibility());
+        activity.finish();
+    }
+    private void settleChrome(View root,int width,int height){
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+        layout(root,width,height);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,width,height);
+    }
     @Test public void centeredStatusTabsSitAboveAPersistentPlatformDropdown() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);

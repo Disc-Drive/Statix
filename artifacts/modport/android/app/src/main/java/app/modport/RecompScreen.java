@@ -23,6 +23,7 @@ final class RecompScreen {
     private FrameLayout resultsHost;
     private ImageView backdrop;
     private TextView filterButton;
+    private RecompChrome chrome;
     private EditText searchField;
     private String query="",platform="All platforms",type="All types",compatibility="All builds",
             sort="Recently updated",status="All",selectedGame="";
@@ -52,6 +53,7 @@ final class RecompScreen {
         int width=screenWidthDp();boolean landscape=width>=760;
         LinearLayout shell=ui.column();shell.setPadding(ui.dpSize(18),ui.dpSize(7),ui.dpSize(18),ui.dpSize(9));
         parent.addView(shell,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout controls=ui.column();controls.setTag("recompCollapsibleHeader");shell.addView(controls);
         LinearLayout header=ui.row();header.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout brand=AppIcons.row(ui,"STATIX",ui.getPackageName(),18,MainActivity.WHITE);
         ((TextView)brand.getChildAt(1)).setTextColor(ui.isLightAppearance()?MainActivity.INK:MainActivity.ORANGE);
@@ -60,7 +62,7 @@ final class RecompScreen {
         iconButton(header,"⌕","Search",this::openSearch);
         iconButton(header,"⇅","Sort and filters",this::showFilters);
         iconButton(header,"⋯","Tools",this::showTools);
-        shell.addView(header);
+        controls.addView(header);
         HorizontalScrollView statusScroll=new HorizontalScrollView(ui);
         statusScroll.setHorizontalScrollBarEnabled(false);statusScroll.setFillViewport(true);
         statusScroll.setPadding(ui.dpSize(8),ui.dpSize(7),0,ui.dpSize(7));
@@ -68,12 +70,26 @@ final class RecompScreen {
         statusRow=ui.row();statusRow.setTag("recompStatusTabs");statusRow.setGravity(Gravity.CENTER);
         statusScroll.addView(statusRow);
         LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);
-        statusParams.setMargins(0,ui.dpSize(9),0,0);shell.addView(statusScroll,statusParams);
+        statusParams.setMargins(0,ui.dpSize(9),0,0);controls.addView(statusScroll,statusParams);
         drawStatusChips(landscape);
 
         platformRow=ui.row();platformRow.setGravity(Gravity.CENTER);
         platformRow.setPadding(0,ui.dpSize(5),0,ui.dpSize(5));
-        shell.addView(platformRow);
+        FrameLayout platformBar=new FrameLayout(ui);
+        platformBar.addView(platformRow,new FrameLayout.LayoutParams(-1,-2));
+        TextView chromeToggle=ui.heading("⌃",22,MainActivity.MUTED);
+        chromeToggle.setTag("recompChromeToggle");chromeToggle.setContentDescription("Hide navigation and filters");
+        chromeToggle.setGravity(Gravity.CENTER);chromeToggle.setFocusable(true);chromeToggle.setClickable(true);
+        FrameLayout.LayoutParams toggleParams=new FrameLayout.LayoutParams(ui.dpSize(44),ui.dpSize(48),Gravity.END|Gravity.CENTER_VERTICAL);
+        platformBar.addView(chromeToggle,toggleParams);shell.addView(platformBar);
+        chrome=new RecompChrome(controls,ui.findViewById(android.R.id.content).findViewWithTag("mainNavigationBar"),
+                ui.dpSize(40),ui.dpSize(20),()->searchField==null||!searchField.hasFocus(),compact->{
+            chromeToggle.setSelected(compact);chromeToggle.setText(compact?"⌄":"⌃");
+            chromeToggle.setContentDescription(compact?"Show navigation and filters":"Hide navigation and filters");
+        });
+        chromeToggle.setOnClickListener(v->chrome.toggle());
+        chromeToggle.setOnFocusChangeListener((v,focused)->chromeToggle.setBackground(
+                focused?ui.rounded(MainActivity.SURFACE,12):null));
         drawPlatformChips();
 
         searchControls=ui.row();searchControls.setGravity(Gravity.CENTER_VERTICAL);
@@ -115,7 +131,7 @@ final class RecompScreen {
             public void afterTextChanged(Editable s){}
         });
 
-        resultsHost=new FrameLayout(ui);resultsHost.setBackgroundColor(MainActivity.PAPER);
+        resultsHost=new FrameLayout(ui);resultsHost.setTag("recompViewport");resultsHost.setBackgroundColor(MainActivity.PAPER);
         backdrop=new ImageView(ui);backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
         backdrop.setAlpha(.22f);resultsHost.addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
         View shade=new View(ui);shade.setTag("libraryTint");
@@ -141,6 +157,7 @@ final class RecompScreen {
     }
     private void openSearch() {
         if(searchControls==null)return;
+        chrome.show();
         searchControls.setVisibility(View.VISIBLE);
         searchField.requestFocus();
         searchField.post(()->((InputMethodManager)ui.getSystemService(Context.INPUT_METHOD_SERVICE))
@@ -172,14 +189,19 @@ final class RecompScreen {
         TextView subtitle=ui.heading(label+"  ▾",22,MainActivity.INK);
         subtitle.setTag("recompPlatformSelector");subtitle.setContentDescription("Select platform: "+label);
         subtitle.setGravity(Gravity.CENTER);subtitle.setMinHeight(ui.dpSize(48));
+        subtitle.setSingleLine(true);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        subtitle.setMaxWidth(ui.dpSize(Math.max(120,screenWidthDp()-140)));
         subtitle.setPadding(ui.dpSize(18),0,ui.dpSize(18),0);
         subtitle.setFocusable(true);subtitle.setClickable(true);
         subtitle.setOnClickListener(v->showPlatforms());
-        subtitle.setOnFocusChangeListener((v,focused)->subtitle.setBackground(
-                focused?ui.rounded(MainActivity.SURFACE,12):null));
+        subtitle.setOnFocusChangeListener((v,focused)->{
+            subtitle.setBackground(focused?ui.rounded(MainActivity.SURFACE,12):null);
+            if(focused&&chrome!=null)chrome.showFromFocus();
+        });
         platformRow.addView(subtitle,new LinearLayout.LayoutParams(-2,-2));
     }
     private void showPlatforms(){
+        chrome.show();
         List<String> values=new ArrayList<>();values.add("All");values.addAll(platformCounts().keySet());
         chooseValue("Platform",values,"All platforms".equals(platform)?"All":platform,value->{
             platform="All".equals(value)?"All platforms":value;limit=48;persist("platform",platform);
@@ -195,7 +217,7 @@ final class RecompScreen {
                 System.currentTimeMillis(),Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
     }
     private void fill() {
-        if(results==null)return;results.removeAllViews();
+        if(results==null)return;chrome.show();results.removeAllViews();
         List<RecompLibrary.Game> games=selectGames();
         if(games.isEmpty()) {
             if(backdrop!=null)backdrop.setImageDrawable(null);
@@ -224,6 +246,7 @@ final class RecompScreen {
         renderPreview(preview,selected);
 
         ScrollView gridScroll=new ScrollView(ui);gridScroll.setFillViewport(false);
+        chrome.follow(gridScroll);
         gridScroll.setVerticalScrollBarEnabled(false);
         LinearLayout gridContent=ui.column();gridContent.setPadding(0,ui.dpSize(2),0,ui.dpSize(10));
         gridScroll.addView(gridContent);
@@ -234,6 +257,7 @@ final class RecompScreen {
     }
     private void renderPortrait(List<RecompLibrary.Game> games,int width) {
         ScrollView scroll=new ScrollView(ui);scroll.setFillViewport(false);
+        chrome.follow(scroll);
         LinearLayout content=ui.column();content.setPadding(0,ui.dpSize(3),0,ui.dpSize(12));
         scroll.addView(content);results.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         addGameGrid(content,games,width<600?2:width<700?3:4,width);addGridFooter(content,games.size());

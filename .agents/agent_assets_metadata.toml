@@ -168,3 +168,31 @@ mtime_ms = 1795955292105
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/2f618783-7daf-41b9-98d2-bede95a6ae4d/864252a5-9549-4855-99e7-3eab329282a8"
 storage_version_token = "1795955584929477"
 content_type = "image/png"
+
+[[outputs]]
+id = "623dSEPaJO1rg6E_3Idco"
+uri = "file://generated-artifacts/modport/Statix-0.8.4-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.4 — Android APK"
+description = "Scroll down to collapse the top controls and bottom navigation; scroll up to restore them. The platform selector and restore chevron stay visible. Controller Start and Back also restore access. Installs over Statix or Modport without uninstalling."
+logical_id = "a412cf85-cc94-442a-b8a6-52c10d1da1cb"
+content_hash = "sha256:15ef7b38fbba1f719fcd8f2f410a1830ad971ffa7541e0f0e713dad899004298"
+size = 128877
+mtime_ms = 1795956208609
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/a412cf85-cc94-442a-b8a6-52c10d1da1cb/5f09931e-7038-444c-84ed-3fbfcb5f7a05"
+storage_version_token = "1795956281429232"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "jAiHG7PrIAw5p23rbFVW0"
+uri = "file://generated-artifacts/modport/native-previews/recomps-scroll-comparison.jpg"
+type = "image"
+title = "Recomp browsing — expanded and compact controls"
+description = "Actual native Android renders showing the extra room available to the recomp grid after scrolling down."
+logical_id = "7b4e90bd-b7a9-4d5f-9851-cf2a22af6910"
+content_hash = "sha256:c5bc4c6c01738e490cd7284a48b3d78827a5dee9062c048d795ed3df2d8f70f6"
+size = 309260
+mtime_ms = 1795956261781
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/7b4e90bd-b7a9-4d5f-9851-cf2a22af6910/5e904391-c5bb-42eb-9b9f-e4e71b72f792"
+storage_version_token = "1795956281989241"
+content_type = "image/jpeg"
