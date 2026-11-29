@@ -81,7 +81,7 @@ public class RecompFeaturesTest {
         assertEquals("Highest rated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
     }
     @Test public void coverArtworkPrefersPortraitSourcesAndHasAPortraitFallback() throws Exception {
-        JSONObject record=entry();String poster="https://images.igdb.com/igdb/image/upload/t_cover_big/co123.jpg";
+        JSONObject record=entry().put("gameId","007-project-russia");String poster="https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3dlt.jpg";
         record.getJSONObject("art").put("igdb_cover",poster);
         assertEquals(poster,Artwork.source(record,"cover"));
         android.graphics.Bitmap portrait=android.graphics.Bitmap.createBitmap(20,30,android.graphics.Bitmap.Config.ARGB_8888);
@@ -91,17 +91,19 @@ public class RecompFeaturesTest {
         assertEquals(200,image.getDrawable().getIntrinsicWidth());assertEquals(300,image.getDrawable().getIntrinsicHeight());
         portrait.recycle();landscape.recycle();
     }
-    @Test public void invalidPortraitUsesTheAlternateWithoutBlockingLandscapeBackdrops() throws Exception {
-        JSONObject record=entry();String primary="https://images.igdb.com/igdb/image/upload/t_cover_big/test-portrait.jpg";
-        String alternate=record.getJSONObject("art").getString("cover");
-        record.getJSONObject("art").put("igdb_cover",primary).put("hero",primary);
+    @Test public void invalidPortraitDoesNotFallBackToUnverifiedRegionalArt() throws Exception {
+        JSONObject record=entry().put("gameId","007-project-russia");
+        String primary="https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3dlt.jpg";
+        String alternate="https://cdn2.steamgriddb.com/grid/unverified-region.png";
+        record.getJSONObject("art").put("cover",alternate).put("igdb_cover",primary).put("hero",primary);
         android.graphics.Bitmap wide=android.graphics.Bitmap.createBitmap(30,20,android.graphics.Bitmap.Config.ARGB_8888);
         android.graphics.Bitmap tall=android.graphics.Bitmap.createBitmap(20,30,android.graphics.Bitmap.Config.ARGB_8888);
         android.util.LruCache<String,android.graphics.Bitmap> cache=org.robolectric.util.ReflectionHelpers.getStaticField(Artwork.class,"MEMORY");
         cache.put(primary,wide);cache.put(alternate,tall);
         ImageView cover=new ImageView(context),hero=new ImageView(context);
         Artwork.bind(cover,record,"cover");Artwork.bind(hero,record,"hero");
-        assertSame(tall,((android.graphics.drawable.BitmapDrawable)cover.getDrawable()).getBitmap());
+        assertFalse(cover.getDrawable() instanceof android.graphics.drawable.BitmapDrawable);
+        assertEquals("Portrait cover unavailable",cover.getContentDescription());
         assertSame(wide,((android.graphics.drawable.BitmapDrawable)hero.getDrawable()).getBitmap());
         cache.remove(primary);cache.remove(alternate);wide.recycle();tall.recycle();
     }
@@ -179,13 +181,44 @@ public class RecompFeaturesTest {
         assertEquals("Installed app",((TextView)identity.getChildAt(1)).getText().toString());
     }
     @Test public void artworkUsesCatalogImagesAndRejectsUntrustedOrInsecureUrls() throws Exception {
-        JSONObject entry=entry();
-        assertEquals("https://cdn2.steamgriddb.com/grid/example.png",Artwork.source(entry,"cover"));
+        JSONObject entry=entry().put("gameId","007-project-russia");
+        assertEquals("https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co3dlt.jpg",Artwork.source(entry,"cover"));
         assertEquals(Artwork.source(entry,"cover"),Artwork.source(entry,"hero"));
         assertFalse(Artwork.validUrl("http://cdn2.steamgriddb.com/grid/example.png"));
         assertFalse(Artwork.validUrl("https://cdn2.steamgriddb.com.evil.test/image.png"));
         assertFalse(Artwork.validUrl("https://localhost/image.png"));
         assertFalse(Artwork.validUrl("https://cdn2.steamgriddb.com:8443/image.png"));
+    }
+    @Test public void actualSpanishTitlesAreCorrectedInFreshAndCachedEntries() throws Exception {
+        String[][] values={{"gen1recomp","Pokémon Rojo y Azul","Pokémon Red & Blue"},
+                {"gen2recomped","Pokémon Oro y Plata","Pokémon Gold & Silver"},
+                {"devilutionx","Diablo y Hellfire","Diablo & Hellfire"},
+                {"igor","Igor: Objetivo Uikokahonia","Igor: Objective Uikokahonia"}};
+        JSONArray records=new JSONArray();
+        for(String[] value:values){
+            JSONObject index=catalog(),port=index.getJSONArray("ports").getJSONObject(0);
+            port.put("id",value[0]).put("game",value[1]);
+            assertEquals(value[2],RecompCatalog.parse(index.toString()).getJSONObject(0).getString("name"));
+            records.put(entry().put("id",value[0]+"#author/game").put("gameId",value[0]).put("name",value[1]));
+        }
+        store.state.put("recomps",records).put("recompDownloads",new JSONArray(records.toString()));store.save();
+        ModStore restored=new ModStore(context);
+        for(int i=0;i<values.length;i++){
+            assertEquals(values[i][2],restored.recomps().getJSONObject(i).getString("name"));
+            assertEquals(values[i][2],restored.recompDownloads().getJSONObject(i).getString("name"));
+            assertEquals(SHA,restored.recompDownloads().getJSONObject(i).getString("sha256"));
+        }
+    }
+    @Test public void unknownAndWrongReleaseArtworkCannotBypassEnglishReview() throws Exception {
+        JSONObject record=entry().put("gameId","gen1recomp");
+        record.getJSONObject("art").put("cover","https://cdn2.steamgriddb.com/grid/spanish.png")
+                .put("igdb_cover","https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co7k6q.jpg")
+                .put("logo","https://cdn2.steamgriddb.com/logo/spanish.png");
+        assertTrue(Artwork.source(record,"cover").contains("1465_us-Pokemon-Red-Version"));
+        assertEquals("",Artwork.source(record,"logo"));
+        record.put("gameId","new-unreviewed-game");
+        assertEquals("",Artwork.source(record,"cover"));assertEquals("",Artwork.source(record,"hero"));
+        assertEquals("",Artwork.source(record,"logo"));
     }
     @Test public void romScreenHasNoRoutineSafetyCopy() {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();

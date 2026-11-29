@@ -126,3 +126,17 @@ mtime_ms = 1795917399554
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b2ea6cb8-2a3e-460b-b2c7-94c1ef86f9f8/c567857d-a7f7-4b93-a5ee-618ae3dc21e2"
 storage_version_token = "1795917421293646"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "HSltUvNCVPgzTmiHi5I-L"
+uri = "file://generated-artifacts/modport/Modport-0.8.2-debug.apk"
+type = "unspecified"
+title = "Modport 0.8.2 — Android APK"
+description = "Corrected Spanish recomp titles and cached labels, restricted artwork to reviewed English images, and removed the device-check disclaimer entirely. Unverified artwork uses an English-title portrait poster. Installs over the previous version."
+logical_id = "b5a335b3-7936-4f93-86a1-a33028c0c1a5"
+content_hash = "sha256:a96853b1a8ada7005046aa00d0ffb68353241c4c2061bac289ea820c1d5b56c8"
+size = 116310
+mtime_ms = 1795919097350
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/b5a335b3-7936-4f93-86a1-a33028c0c1a5/fbc18a68-044b-46eb-be56-a06c87c3b44d"
+storage_version_token = "1795919261802643"
+content_type = "application/octet-stream"

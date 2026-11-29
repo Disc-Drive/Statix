@@ -207,9 +207,6 @@ final class RecompDetails {
 
     private void addRequirements() {
         LinearLayout section=section("Requirements");
-        String compatibility=RecompBrowse.compatibility(selectedBuild,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
-        section.addView(ui.text("Device check: "+compatibility+
-                " · Android and CPU architecture only; not a performance rating.",13,compatibilityColor(compatibility)));
         JSONObject requirements=selectedBuild.optJSONObject("requirements");
         if(requirements==null) {
             section.addView(ui.text("No device requirements supplied by this project.",13,MainActivity.MUTED));return;

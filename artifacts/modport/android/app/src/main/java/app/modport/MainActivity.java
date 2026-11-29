@@ -136,11 +136,20 @@ public final class MainActivity extends Activity {
                 PackageInfo pkg = pm.getPackageInfo(app.packageName,0);
                 boolean game = app.category == ApplicationInfo.CATEGORY_GAME ||
                         (app.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
-                games.add(new Game(app.loadLabel(pm).toString(),app.packageName,
+                games.add(new Game(englishAppTitle(app.packageName,app.loadLabel(pm).toString()),app.packageName,
                         pkg.versionName == null ? "unknown" : pkg.versionName,game));
             } catch (Exception ignored) { /* App may have been uninstalled during enumeration. */ }
         }
         games.sort(Comparator.comparing(g -> g.title.toLowerCase(Locale.ROOT)));
+    }
+    private String englishAppTitle(String pkg,String fallback) {
+        for(JSONArray records:new JSONArray[]{store.recomps(),store.recompDownloads()})
+            for(int i=0;i<records.length();i++){
+                JSONObject entry=records.optJSONObject(i);
+                if(entry!=null&&pkg.equals(entry.optString("package"))&&!entry.optString("name").isEmpty())
+                    return EnglishCatalog.title(entry,entry.optString("name"));
+            }
+        return EnglishCatalog.text(fallback);
     }
     private Game game(String pkg) {
         for (Game item : games) if (item.pkg.equals(pkg)) return item;
@@ -461,7 +470,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Modport 0.8.1\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.8.2\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

@@ -86,10 +86,9 @@ final class RecompCatalog {
     }
     static void useEnglish(JSONObject entry) throws JSONException {
         if(entry.has("platform"))entry.put("platform",englishPlatform(entry.optString("platform")));
-        if(entry.has("portName"))entry.put("portName",entry.optString("portName")
-                .replaceAll("(?i)\\bpara\\s+android\\b","for Android"));
-        if(entry.has("name"))entry.put("name",entry.optString("name")
-                .replaceAll("(?i)\\bpara\\s+android\\b","for Android"));
+        if(entry.has("portName"))entry.put("portName",EnglishCatalog.text(entry.optString("portName")));
+        if(entry.has("name"))entry.put("name",EnglishCatalog.title(entry,entry.optString("name")));
+        if(entry.has("description"))entry.put("description",EnglishCatalog.text(entry.optString("description")));
     }
     static String incompatibility(JSONObject entry,int sdk,String[] supported) {
         JSONObject req=entry.optJSONObject("requirements");

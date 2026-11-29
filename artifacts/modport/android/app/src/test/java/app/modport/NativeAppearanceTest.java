@@ -138,6 +138,9 @@ public class NativeAppearanceTest {
         View root=details.getWindow().getDecorView();
         render(root,"details-landscape",1920,1080);
         assertNotNull(findText(root,"Requirements"));assertNotNull(findText(root,"Project page"));
+        assertFalse(hasText(root,"Device check:"));
+        assertFalse(hasText(root,"performance rating"));
+        assertFalse(hasText(root,"Android and CPU architecture only"));
         assertNotNull(findDescription(root,"Back to library"));
         View poster=root.findViewWithTag("recompPortraitCover");
         ScrollView scroll=root.findViewWithTag("recompDetailsScroll");assertNotNull(poster);assertNotNull(scroll);
@@ -174,12 +177,46 @@ public class NativeAppearanceTest {
         int tint=((android.graphics.drawable.ColorDrawable)shade.getBackground()).getColor();
         assertTrue(Color.luminance(tint)>.6);activity.finish();
     }
+    @Test public void englishTitlesAndReviewedCoversReplaceSpanishCachedPresentation() throws Exception {
+        JSONArray records=new JSONArray();
+        String[][] cases={{"gen1recomp","Pokémon Rojo y Azul","Pokémon Red & Blue"},
+                {"gen2recomped","Pokémon Oro y Plata","Pokémon Gold & Silver"},
+                {"devilutionx","Diablo y Hellfire","Diablo & Hellfire"},
+                {"unreviewed-example","English title poster","English title poster"}};
+        for(String[] value:cases){
+            JSONObject entry=new JSONObject().put("id",value[0]+"#author/game").put("gameId",value[0])
+                    .put("name",value[1]).put("platform","Other").put("type","recomp")
+                    .put("art",new JSONObject().put("cover","https://cdn2.steamgriddb.com/grid/spanish.png"))
+                    .put("downloads",-1).put("addedAt","").put("repo","author/game");
+            records.put(entry);
+            String url=Artwork.source(entry,"cover");
+            if(!url.isEmpty()){
+                File target=Artwork.cacheFile(context,url);
+                File fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
+                assertTrue(fixture.isFile());target.getParentFile().mkdirs();
+                Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
+            }
+        }
+        store.state.put("recomps",records);store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        render(activity,"english-only-catalog",1920,1080);
+        View root=activity.findViewById(android.R.id.content);
+        for(String[] value:cases)assertNotNull(findText(root,value[2]));
+        assertFalse(hasText(root,"Rojo y Azul"));assertFalse(hasText(root,"Oro y Plata"));
+        assertFalse(hasText(root,"Diablo y Hellfire"));activity.finish();
+    }
     private View findCard(View view){
         if(view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
             View card=findCard(((ViewGroup)view).getChildAt(i));if(card!=null)return card;
         }
         return null;
+    }
+    private boolean hasText(View view,String text){
+        if(view instanceof TextView&&((TextView)view).getText().toString().contains(text))return true;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)
+            if(hasText(((ViewGroup)view).getChildAt(i),text))return true;
+        return false;
     }
     private void render(MainActivity activity,String name,int width,int height) throws Exception {
         render(activity.findViewById(android.R.id.content),name,width,height);

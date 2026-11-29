@@ -23,39 +23,43 @@ final class Artwork {
     };
     private static final Map<ImageView,String> BINDINGS=new WeakHashMap<>();
     private static final Map<ImageView,String> KINDS=new WeakHashMap<>();
-    private static final Map<ImageView,String> FALLBACKS=new WeakHashMap<>();
     private static final Map<String,List<WeakReference<ImageView>>> PENDING=new HashMap<>();
     private static final Set<String> HOSTS=new HashSet<>(Arrays.asList(
             "cdn2.steamgriddb.com","cdn.steamgriddb.com","images.igdb.com",
-            "files.recompa.app","github.com","raw.githubusercontent.com","pokesurvivor.io"));
+            "files.recompa.app","github.com","raw.githubusercontent.com","pokesurvivor.io",
+            "www.video-games-museum.com","upload.wikimedia.org"));
 
     static String source(JSONObject entry,String kind) {
         JSONObject art=entry.optJSONObject("art");
-        if(art==null)return "";
-        String[] candidates="logo".equals(kind)?new String[]{"logo"}:"hero".equals(kind)?new String[]{"hero","cover","igdb_cover"}:
-                new String[]{"igdb_cover","cover"};
-        for(String candidate:candidates) {
-            String url=art.optString(candidate,"");
-            if(validUrl(url))return url;
-        }
-        return "";
+        if(art==null||art.length()==0)return "";
+        String url=EnglishCatalog.artwork(entry,kind);
+        return validUrl(url)?url:"";
     }
     private static final class MissingCover extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final String initial;
+        private final String title;
         MissingCover(String name){
-            String title=name.trim();
-            initial=title.isEmpty()?"?":title.substring(0,title.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT);
+            title=name.trim().isEmpty()?"Game":EnglishCatalog.text(name.trim());
         }
         @Override public int getIntrinsicWidth(){return 200;}
         @Override public int getIntrinsicHeight(){return 300;}
         @Override public void draw(android.graphics.Canvas canvas){
             android.graphics.Rect bounds=getBounds();
-            paint.setColor(android.graphics.Color.rgb(24,31,44));canvas.drawRect(bounds,paint);
-            paint.setColor(android.graphics.Color.rgb(95,110,132));paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-            paint.setTextSize(Math.min(bounds.width(),bounds.height())*0.34f);
-            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
-            canvas.drawText(initial,bounds.exactCenterX(),bounds.exactCenterY()-(paint.ascent()+paint.descent())/2,paint);
+            paint.setShader(new LinearGradient(0,bounds.top,bounds.right,bounds.bottom,
+                    Color.rgb(28,43,61),Color.rgb(10,16,24),Shader.TileMode.CLAMP));
+            canvas.drawRect(bounds,paint);paint.setShader(null);
+            int padding=Math.max(8,Math.round(bounds.width()*.09f));
+            paint.setColor(Color.rgb(255,126,58));paint.setTextSize(bounds.width()*.052f);
+            paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+            canvas.drawText("MODPORT",bounds.left+padding,bounds.top+padding*2,paint);
+            paint.setStrokeWidth(2);canvas.drawLine(bounds.left+padding,bounds.top+bounds.height()*.45f,
+                    bounds.left+padding*3,bounds.top+bounds.height()*.45f,paint);
+            android.text.TextPaint text=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+            text.setColor(Color.rgb(242,244,240));text.setTypeface(paint.getTypeface());text.setTextSize(bounds.width()*.085f);
+            android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(title,0,title.length(),text,
+                    Math.max(1,bounds.width()-padding*2)).setMaxLines(6)
+                    .setEllipsize(android.text.TextUtils.TruncateAt.END).setIncludePad(false).build();
+            canvas.save();canvas.translate(bounds.left+padding,bounds.top+bounds.height()*.5f);layout.draw(canvas);canvas.restore();
         }
         @Override public void setAlpha(int alpha){paint.setAlpha(alpha);}
         @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);}
@@ -72,10 +76,7 @@ final class Artwork {
         return new File(new File(context.getCacheDir(),"artwork"),hash+".image");
     }
     static void bind(ImageView image,JSONObject entry,String kind) {
-        String url=source(entry,kind);KINDS.put(image,kind);FALLBACKS.remove(image);
-        JSONObject art=entry.optJSONObject("art");
-        String alternate=art==null?"":art.optString("cover");
-        if("cover".equals(kind)&&validUrl(alternate)&&!alternate.equals(url))FALLBACKS.put(image,alternate);
+        String url=source(entry,kind);KINDS.put(image,kind);
         image.setImageDrawable("logo".equals(kind)?null:new MissingCover(entry.optString("name","?")));
         image.setContentDescription(entry.optString("name","Game")+" artwork");
         loadSource(image,url,kind);
@@ -131,8 +132,6 @@ final class Artwork {
     static boolean portrait(Bitmap bitmap){return bitmap.getHeight()>bitmap.getWidth();}
     private static void showBitmap(ImageView image,Bitmap bitmap,String kind){
         if(bitmap==null||("cover".equals(kind)&&!portrait(bitmap))){
-            String alternate=FALLBACKS.remove(image);
-            if(alternate!=null){loadSource(image,alternate,kind);return;}
             image.setContentDescription("cover".equals(kind)?"Portrait cover unavailable":"Artwork unavailable");return;
         }
         image.setImageBitmap(bitmap);

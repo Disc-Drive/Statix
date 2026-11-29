@@ -49,7 +49,8 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 ## User preferences
 
 - Show app icons beside app names.
-- Keep the app in English for now, including catalog labels and cached filters.
+- ENGLISH ONLY, including recomp names, artwork, catalog labels, dates, and cached data. Unknown artwork must not be assumed to be English.
+- Remove the entire "Device check: Meets requirements. Android and CPU architecture only; not a performance rating." message. Do not replace it with another disclaimer or explanation.
 - Use portrait cover art. Recomp details keep the cover fixed on the left while the description and other details scroll independently on the right.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
 - Visual redesigns must target the native APK, not the website or canvas mockups. Use Recompa's actual Classic screens as the baseline, not a blend of unrelated frontend designs.
@@ -61,6 +62,7 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 ## Gotchas
 
 - Saved light appearance changes the content palette, not the dark framework dialog theme. Native chooser rows need matched dark backgrounds and light text, including selected/focused rows.
+- Catalog base titles can themselves be Spanish even with English descriptions. Its IGDB links can point to unrelated games, hacks, or foreign editions. English artwork approval requires inspecting the image, not trusting the URL, host, device locale, or catalog default. Keep the English-title portrait fallback for unreviewed artwork.
 
 ## Pointers
 
