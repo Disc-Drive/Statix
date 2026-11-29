@@ -1,6 +1,7 @@
 package app.modport;
 
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.view.Gravity;
 import android.widget.ImageView;
 import android.widget.*;
@@ -11,8 +12,8 @@ import java.util.Set;
 
 /** User-selected home sections, backed by live on-device state. */
 final class DashboardScreen {
-    static final String[] KEYS={"roms","games","emulators","quickActions","recomps"};
-    static final String[] LABELS={"ROM collection","Installed games","Emulators","Quick actions","Recomps"};
+    static final String[] KEYS={"games","downloads","roms","emulators","quickActions","recomps"};
+    static final String[] LABELS={"Installed games","Download activity","ROM collection","Emulators","Quick actions","Catalog"};
     private final MainActivity ui;
     private final ModStore store;
     DashboardScreen(MainActivity ui,ModStore store) {this.ui=ui;this.store=store;}
@@ -21,35 +22,15 @@ final class DashboardScreen {
         int widthDp=(int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);
         LinearLayout masthead=ui.row();
         LinearLayout intro=ui.column();
-        intro.addView(ui.heading("Game shelf",widthDp>=600?27:25,MainActivity.INK));
+        intro.addView(ui.heading("Library",widthDp>=600?27:25,MainActivity.INK));
+        int installedCount=ui.gameCount();
+        intro.addView(ui.text(installedCount+(installedCount==1?" installed game":" installed games"),13,MainActivity.MUTED));
         masthead.addView(intro,new LinearLayout.LayoutParams(0,-2,1));
         Button customize=ui.button("Customize dashboard",false,this::customize);
         customize.setContentDescription("Customize dashboard sections");
         masthead.addView(customize);parent.addView(masthead);
-        if(store.featureVisible("recomps")) {
-            LinearLayout feature=ui.card(parent);feature.setOrientation(LinearLayout.HORIZONTAL);
-            feature.setGravity(Gravity.CENTER_VERTICAL);feature.setBackground(ui.rounded(MainActivity.DEEP,14));
-            JSONObject featured=store.recomps().optJSONObject(0);
-            ImageView art=new ImageView(ui);art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(ui.rounded(MainActivity.LINE,9));art.setClipToOutline(true);
-            int coverWidth=ui.dpSize(widthDp<520?76:106);
-            int coverHeight=ui.dpSize(widthDp<520?112:136);
-            feature.addView(art,new LinearLayout.LayoutParams(coverWidth,coverHeight));
-            LinearLayout featureInfo=ui.column();featureInfo.setPadding(ui.dpSize(12),0,0,0);
-            feature.addView(featureInfo,new LinearLayout.LayoutParams(0,-2,1));
-            featureInfo.addView(ui.text("FEATURED",10,MainActivity.ORANGE));
-            if(featured!=null) {
-                Artwork.bind(art,featured,"cover");
-                featureInfo.addView(AppIcons.row(ui,featured.optString("name"),featured.optString("package"),
-                        widthDp>=600?19:17,MainActivity.WHITE));
-                featureInfo.addView(ui.text(featured.optString("platform")+" · "+featured.optString("type"),12,android.graphics.Color.rgb(173,185,191)));
-            } else {
-                art.setBackground(ui.rounded(MainActivity.SURFACE,9));
-                featureInfo.addView(ui.heading("Explore native builds",18,MainActivity.WHITE));
-                featureInfo.addView(ui.text("Find a community-made game port.",12,MainActivity.MUTED));
-            }
-            featureInfo.addView(ui.button("Browse catalog",false,()->ui.navigate("Recomps")));
-        }
+        if(store.featureVisible("games"))installedGames(parent,widthDp);
+        if(store.featureVisible("downloads"))downloadActivity(parent);
         int shown=0;
         LinearLayout grid=ui.column();parent.addView(grid);
         ArrayList<LinearLayout> rows=new ArrayList<>();
@@ -70,13 +51,6 @@ final class DashboardScreen {
             c.addView(ui.button("Browse ROMs",false,()->ui.navigate("ROMs")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
-        if(store.featureVisible("games")) {
-            shown++;LinearLayout c=sectionCard();
-            c.addView(ui.heading("Games",19,MainActivity.INK));
-            c.addView(ui.text(ui.gameCount()+" installed",13,MainActivity.MUTED));
-            c.addView(ui.button("Open games",false,()->ui.navigate("Games")));
-            addGridCard(grid,rows,c,shown-1,columns);
-        }
         if(store.featureVisible("emulators")) {
             shown++;JSONArray emulators=store.emulators();
             LinearLayout c=sectionCard();c.addView(ui.heading("Emulators",19,MainActivity.INK));
@@ -90,8 +64,57 @@ final class DashboardScreen {
             c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
             addGridCard(grid,rows,c,shown-1,columns);
         }
-        if(store.featureVisible("recomps"))shown++;
-        if(shown==0)ui.note(parent,"Your dashboard is clear","Use Customize dashboard to add a section.");
+        if(store.featureVisible("recomps")){
+            shown++;LinearLayout c=sectionCard();c.addView(ui.heading("Catalog",19,MainActivity.INK));
+            Set<String> titles=new HashSet<>();
+            for(int i=0;i<store.recomps().length();i++)titles.add(RecompLibrary.key(store.recomps().optJSONObject(i)));
+            c.addView(ui.text(titles.size()+" games",13,MainActivity.MUTED));
+            c.addView(ui.button("Browse recomps",false,()->ui.navigate("Recomps")));
+            addGridCard(grid,rows,c,shown-1,columns);
+        }
+        if(shown==0&&!store.featureVisible("games")&&!store.featureVisible("downloads"))
+            ui.note(parent,"Your dashboard is clear","Use Customize dashboard to add a section.");
+    }
+    private void installedGames(LinearLayout parent,int width){
+        LinearLayout heading=ui.row();heading.setPadding(0,ui.dpSize(14),0,ui.dpSize(8));
+        heading.addView(ui.heading("Installed games",20,MainActivity.INK),new LinearLayout.LayoutParams(0,-2,1));
+        heading.addView(ui.button("Refresh",false,ui::refreshGameLibrary));parent.addView(heading);
+        JSONArray games=ui.installedGameApps();LinearLayout collection=ui.column();collection.setTag("installedGameCollection");parent.addView(collection);
+        if(games.length()==0){
+            LinearLayout empty=ui.card(collection);
+            empty.addView(ui.heading("No installed games yet",18,MainActivity.INK));
+            empty.addView(ui.text("Games installed on this device appear here.",13,MainActivity.MUTED));
+            empty.addView(ui.button("Browse recomps",true,()->ui.navigate("Recomps")));return;
+        }
+        ArrayList<LinearLayout> rows=new ArrayList<>();int columns=width>=900?3:width>=600?2:1;
+        for(int i=0;i<Math.min(12,games.length());i++){
+            JSONObject game=games.optJSONObject(i);String pkg=game.optString("package");
+            LinearLayout tile=sectionCard();tile.setTag("installed:"+pkg);
+            tile.addView(AppIcons.row(ui,game.optString("name"),pkg,17,MainActivity.INK));
+            tile.addView(ui.text(game.optString("version"),12,MainActivity.MUTED));
+            tile.addView(ui.button("Open",false,()->ui.openInstalledGame(pkg)));
+            addGridCard(collection,rows,tile,i,columns);
+        }
+        collection.addView(ui.button("All installed games",false,()->ui.navigate("Games")));
+    }
+    private void downloadActivity(LinearLayout parent){
+        LinearLayout card=ui.card(parent);card.setTag("dashboardDownloads");
+        card.addView(ui.heading("Downloads",19,MainActivity.INK));
+        JSONArray records=store.recompDownloads();RecompDownloads downloads=new RecompDownloads(ui,store);
+        int active=0,ready=0,failed=0;
+        for(int i=0;i<records.length();i++){
+            int code=downloads.status(records.optJSONObject(i)).code;
+            if(code==DownloadManager.STATUS_SUCCESSFUL)ready++;
+            else if(code==DownloadManager.STATUS_FAILED)failed++;else active++;
+        }
+        card.addView(ui.text(records.length()==0?"No downloads yet":
+                active+" active · "+ready+" downloaded"+(failed==0?"":" · "+failed+" need attention"),13,MainActivity.MUTED));
+        for(int i=records.length()-1;i>=Math.max(0,records.length()-3);i--){
+            JSONObject record=records.optJSONObject(i);
+            card.addView(AppIcons.row(ui,record.optString("name"),record.optString("package"),14,MainActivity.INK));
+            card.addView(ui.text(downloads.status(record).label,12,MainActivity.MUTED));
+        }
+        card.addView(ui.button("Open downloads",false,()->ui.navigate("Downloads")));
     }
     private void addGridCard(LinearLayout grid,ArrayList<LinearLayout> rows,LinearLayout card,int index,int columns) {
         if(index%columns==0) {

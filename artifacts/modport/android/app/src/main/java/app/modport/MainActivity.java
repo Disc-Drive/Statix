@@ -139,6 +139,12 @@ public final class MainActivity extends Activity {
 
     private void loadGames() {
         games.clear();
+        Set<String> knownGames=new HashSet<>();
+        for(JSONArray records:new JSONArray[]{store.recomps(),store.recompDownloads()})
+            for(int i=0;i<records.length();i++){
+                JSONObject record=records.optJSONObject(i);
+                if(record!=null&&!record.optString("package").isEmpty())knownGames.add(record.optString("package"));
+            }
         PackageManager pm = getPackageManager();
         Intent intent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         Set<String> seen = new HashSet<>();
@@ -147,7 +153,7 @@ public final class MainActivity extends Activity {
             if (app.packageName.equals(getPackageName()) || !seen.add(app.packageName)) continue;
             try {
                 PackageInfo pkg = pm.getPackageInfo(app.packageName,0);
-                boolean game = app.category == ApplicationInfo.CATEGORY_GAME ||
+                boolean game = knownGames.contains(app.packageName)||app.category == ApplicationInfo.CATEGORY_GAME ||
                         (app.flags & ApplicationInfo.FLAG_IS_GAME) != 0;
                 games.add(new Game(englishAppTitle(app.packageName,app.loadLabel(pm).toString()),app.packageName,
                         pkg.versionName == null ? "unknown" : pkg.versionName,game));
@@ -315,7 +321,7 @@ public final class MainActivity extends Activity {
         }
         JSONObject first=entries.optJSONObject(0);
         boolean lacksBrowseData=first!=null&&(!first.has("downloads")||!first.has("addedAt"));
-        if(entries.length()==0||allLackArtwork||lacksBrowseData)RecompScreen.refresh(this,store);
+        if(entries.length()==0||allLackArtwork||lacksBrowseData||store.state.optInt("catalogVersion")<1)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
         tab=destination;render();
@@ -330,6 +336,19 @@ public final class MainActivity extends Activity {
     boolean isWorking() {return busy;}
     void showError(String error) {message("Could not complete",error);}
     int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
+    JSONArray installedGameApps(){
+        JSONArray result=new JSONArray();
+        for(Game game:games)if(game.game)try{
+            result.put(new JSONObject().put("name",game.title).put("package",game.pkg).put("version",game.version));
+        }catch(JSONException impossible){throw new IllegalStateException(impossible);}
+        return result;
+    }
+    void refreshGameLibrary(){loadGames();render();}
+    void openInstalledGame(String pkg){
+        Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);
+        if(launch==null){message("Could not open game","The app is no longer available. Refresh your library.");return;}
+        try{startActivity(launch);}catch(Exception error){message("Could not open game",error.getMessage());}
+    }
 
     void pickRomFolder() {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
@@ -495,11 +514,12 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(showUnavailable);
+        CatalogSources.settings(this,content,store);
         note(content,"Recomps & emulation","Statix does not bundle game files or emulator cores.");
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.5\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.6\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {

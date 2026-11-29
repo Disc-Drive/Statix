@@ -30,6 +30,7 @@ public class RecompFeaturesTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
+        store.state.put("catalogVersion",1);
     }
     JSONObject catalog() throws Exception {
         JSONObject asset=new JSONObject().put("name","game-arm64.apk")

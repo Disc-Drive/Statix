@@ -44,12 +44,9 @@ final class RecompScreen {
         this.ui=ui;this.store=store;downloads=new RecompDownloads(ui,store);restorePreferences();refreshInstalledPackages();
     }
     static void refresh(MainActivity ui,ModStore store) {
-        ui.work("Loading recomps",()->{
-            JSONArray parsed=RecompCatalog.fetch(),previous=store.recomps();
-            long previousTime=store.state.optLong("recompFetchedAt");
-            store.state.put("recomps",parsed).put("recompFetchedAt",System.currentTimeMillis());
-            try{store.save();}catch(Exception e){store.state.put("recomps",previous).put("recompFetchedAt",previousTime);throw e;}
-            ui.setTab("Recomps");return "";
+        ui.work("Refreshing catalogs",()->{
+            CatalogSources.Update update=CatalogSources.fetch(store);CatalogSources.apply(store,update);
+            ui.setTab("Recomps");return update.warning;
         });
     }
     void refreshInstalledPackages() {
@@ -445,11 +442,23 @@ final class RecompScreen {
         query=p.getString("query","");platform=p.getString("platform","All platforms");
         type=p.getString("type","All types");compatibility=p.getString("compatibility","All builds");
         sort=p.getString("sort","Recently updated");status=p.getString("status","All");
+        if(!"All platforms".equals(platform)){
+            String normalized=CatalogMerge.platformLabel(CatalogMerge.platform(platform));
+            if(!"Other".equals(normalized)&&!normalized.equals(platform)){platform=normalized;p.edit().putString("platform",platform).apply();}
+        }
         selectedGame=p.getString("selectedGame","");
         favorites=new HashSet<>(p.getStringSet("favorites",Collections.emptySet()));
+        JSONObject aliases=store.state.optJSONObject("recompAliases");
+        if(aliases!=null){
+            Set<String> canonical=new HashSet<>();for(String id:favorites)canonical.add(aliases.optString(id,id));
+            if(!canonical.equals(favorites)){favorites=canonical;p.edit().putStringSet("favorites",favorites).apply();}
+            selectedGame=aliases.optString(selectedGame,selectedGame);
+        }
         if(!Arrays.asList(RecompBrowse.SORTS).contains(sort))sort="Recently updated";
         if(!Arrays.asList(RecompBrowse.COMPATIBILITY).contains(compatibility))compatibility="All builds";
-        if(!Arrays.asList(RecompLibrary.STATUSES).contains(status))status="All";
+        if(!Arrays.asList(RecompLibrary.STATUSES).contains(status)){
+            status="All";p.edit().putString("status","All").apply();
+        }
     }
     private void persist(String key,String value){ui.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(key,value).apply();}
     private Button smallButton(String title,Runnable action) {

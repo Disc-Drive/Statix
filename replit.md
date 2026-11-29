@@ -44,7 +44,9 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 - Prioritize recomp discovery/downloads, ROM collection and launching installed emulators. Keep existing mod data and receipts in secondary legacy access rather than deleting them.
 - Generic installation must be honest about scope: archive file deployment into user-granted folders does not imply support for arbitrary binary patches, protected app data, or every game's mod format.
 - Do not describe browser library changes as installation on a physical device.
-- Recomp browsing uses Recompa's public catalog and authors' GitHub APK releases, separate from ZIP mod installation.
+- Recomp browsing combines Recompa, Recompedia's Android listings, DroidPorts and OpenPortsGames' Android games. Keep source attribution, reject duplicate games/builds, and preserve distinct original platforms, editions and author builds.
+- Home is the installed-game library and download/activity dashboard, not an arbitrary featured-game page. Installed games are reached there rather than through an Installed option in the recomp filters. Keep dashboard customization.
+- Directory/project-only listings must not pretend to be downloadable APKs. Resolve an actual author's Android release and published SHA-256 before offering installation. Keep existing package/signature checks and automatic installer flow.
 - New recomp downloads should verify and open Android's installation/permission flow automatically, without using the notification shade. Background completions continue when Modport returns to the foreground.
 
 ## User preferences

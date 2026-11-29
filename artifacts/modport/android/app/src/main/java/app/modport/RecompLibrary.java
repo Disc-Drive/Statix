@@ -6,7 +6,7 @@ import java.util.*;
 
 /** Game-level library state. Individual build records and installation receipts stay intact. */
 final class RecompLibrary {
-    static final String[] STATUSES={"All","New","Compatible","Installed","Favorites"};
+    static final String[] STATUSES={"All","New","Compatible","Favorites"};
     static final class Options {
         String query="",platform="All platforms",type="All types",compatibility="All builds",
                 sort="Recently updated",status="All";

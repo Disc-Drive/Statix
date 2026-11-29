@@ -33,6 +33,7 @@ public class NativeAppearanceTest {
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
+        store.state.put("catalogVersion",1);
         File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
         JSONArray entries=new JSONArray();
         if(snapshot.isFile()) {
@@ -212,11 +213,11 @@ public class NativeAppearanceTest {
         View root=activity.findViewById(android.R.id.content);layout(root,1920,1080);
         LinearLayout tabs=root.findViewWithTag("recompStatusTabs");
         TextView selector=root.findViewWithTag("recompPlatformSelector");
-        assertNotNull(tabs);assertNotNull(selector);assertEquals(5,tabs.getChildCount());
+        assertNotNull(tabs);assertNotNull(selector);assertEquals(4,tabs.getChildCount());
         int[] position=new int[2],subtitlePosition=new int[2];tabs.getLocationOnScreen(position);
         selector.getLocationOnScreen(subtitlePosition);
         assertTrue(subtitlePosition[1]>=position[1]+tabs.getHeight());
-        int contentCenter=position[0]+(tabs.getChildAt(0).getLeft()+tabs.getChildAt(4).getRight())/2;
+        int contentCenter=position[0]+(tabs.getChildAt(0).getLeft()+tabs.getChildAt(tabs.getChildCount()-1).getRight())/2;
         assertEquals(960,contentCenter,20);
         assertTrue(selector.isFocusable());assertTrue(selector.getText().toString().startsWith("All"));
         selector.performClick();
@@ -362,6 +363,51 @@ public class NativeAppearanceTest {
         Bitmap result=Bitmap.createBitmap(200,300,Bitmap.Config.ARGB_8888);image.draw(new Canvas(result));
         assertEquals(0,Color.alpha(result.getPixel(0,0)));assertEquals(0,Color.alpha(result.getPixel(199,299)));
         assertEquals(Color.RED,result.getPixel(100,150));result.recycle();source.recycle();
+    }
+    @Test public void homeShowsInstalledPortsWithoutTheAndroidGameFlagAndLaunchesThem() throws Exception {
+        String pkg="com.example.nativeport";JSONObject known=store.recomps().getJSONObject(0);
+        known.put("package",pkg);store.save();
+        android.content.pm.ApplicationInfo app=new android.content.pm.ApplicationInfo();
+        app.packageName=pkg;app.name=known.getString("name");app.nonLocalizedLabel=known.getString("name");app.enabled=true;
+        app.category=android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED;
+        android.content.pm.ActivityInfo activityInfo=new android.content.pm.ActivityInfo();
+        activityInfo.name=pkg+".Main";activityInfo.packageName=pkg;activityInfo.applicationInfo=app;activityInfo.enabled=true;activityInfo.exported=true;
+        android.content.pm.PackageInfo info=new android.content.pm.PackageInfo();
+        info.packageName=pkg;info.applicationInfo=app;info.versionName="1.0";info.activities=new android.content.pm.ActivityInfo[]{activityInfo};
+        org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());pm.installPackage(info);
+        pm.setApplicationIcon(pkg,context.getDrawable(android.R.drawable.ic_media_play));
+        android.content.pm.ResolveInfo resolve=new android.content.pm.ResolveInfo();resolve.activityInfo=activityInfo;
+        android.content.Intent launcher=new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
+        pm.addResolveInfoForIntent(launcher,resolve);
+        pm.addResolveInfoForIntent(new android.content.Intent(launcher).setPackage(pkg),resolve);
+        assertNotNull("The installed test package must expose a launcher",context.getPackageManager().getLaunchIntentForPackage(pkg));
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Home");
+        render(activity,"home-installed-ports",1920,1080);View root=activity.findViewById(android.R.id.content);
+        View installed=root.findViewWithTag("installed:"+pkg);assertNotNull(installed);
+        assertNotNull(findText(installed,known.getString("name")));assertNull(findText(root,"FEATURED"));
+        assertNotNull(root.findViewWithTag("dashboardDownloads"));findText(installed,"Open").performClick();
+        android.content.Intent launched=Shadows.shadowOf(activity).getNextStartedActivity();
+        assertNotNull(launched);assertEquals(pkg,launched.getComponent().getPackageName());activity.finish();
+    }
+    @Test public void removedInstalledFilterMigratesBackToAll() throws Exception {
+        context.getSharedPreferences("recomp_browser",0).edit().putString("status","Installed").commit();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        render(activity,"recomps-without-installed-filter",1920,1080);
+        assertEquals("All",context.getSharedPreferences("recomp_browser",0).getString("status",""));
+        assertFalse(Arrays.asList(RecompLibrary.STATUSES).contains("Installed"));activity.finish();
+    }
+    @Test public void blackUsesItsOriginalXboxCover() throws Exception {
+        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));Assume.assumeTrue(snapshot.isFile());
+        JSONArray all=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8"));JSONObject black=null;
+        for(int i=0;i<all.length();i++)if("black-android".equals(all.getJSONObject(i).optString("gameId"))){black=all.getJSONObject(i);break;}
+        assertNotNull(black);String url=Artwork.source(black,"cover");assertTrue(url.contains("Microsoft_-_Xbox"));assertTrue(url.contains("Black%20%28USA%29"));
+        File target=Artwork.cacheFile(context,url),fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
+        target.getParentFile().mkdirs();Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
+        store.state.put("recomps",new JSONArray().put(black));store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        render(activity,"black-xbox-library",1920,1080);findCard(activity.findViewById(android.R.id.content)).performClick();
+        android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        render(details.getWindow().getDecorView(),"black-xbox-details",1920,1080);details.dismiss();activity.finish();
     }
     @Test public void artworkSettingRevealsHiddenListingsWithoutDeletingThem() throws Exception {
         JSONArray entries=store.recomps();

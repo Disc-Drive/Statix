@@ -1,1 +1,2 @@
 - [Native artwork test lifetimes](native-artwork-tests.md) — finish background decodes before Robolectric resets its main queue; cache eviction can expose stranded callbacks.
+- [Native catalog sources](native-catalog-sources.md) — match artwork by reviewed game/platform identity, not directory IDs; identify public requests consistently.

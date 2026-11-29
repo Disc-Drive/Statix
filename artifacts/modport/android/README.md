@@ -147,6 +147,33 @@ not prove the game loaded a mod. The APK never labels a game as verified compati
 - Removing an app or clearing its storage loses its private ZIP cache and receipts.
   It does not undo changes to external game folders.
 
+## Installed library and catalog sources
+
+Home shows installed games with app icons and launch actions, real download
+activity, and the existing customizable ROM/emulator sections. The recomp
+status selector no longer includes Installed; saved selections migrate to All.
+
+The catalog combines Recompa with Recompedia's Android directory,
+`https://droidports.com/games/`, and OpenPortsGames'
+`https://openportsgames.com/api/ports.json` Android game entries.
+Each source has a separate persistent cache and visible refresh status in Settings.
+Unavailable sources retain their last data; individual unavailable Recompedia
+project pages retain cached details or a clearly non-installable guide listing.
+
+Game/platform identities and known title aliases merge repeated listings;
+release repositories and checksums reject repeated builds without discarding
+different original platforms, editions, or authors. Existing game identities,
+favorites, downloads, ROM roots and dashboard choices are preserved.
+Only reviewed English covers are displayed, with BLACK pinned to its original
+Xbox box. New listings without approved artwork follow the saved missing-art
+visibility setting.
+
+Directory-only entries show project/guide actions. An explicit release check
+can resolve an author's GitHub APK with a published digest or matching SHA-256
+checksum file. Without that evidence no Install action is offered. Resolved
+releases survive directory refreshes, and downloads still pass the existing
+package and signature checks before opening Android's installer.
+
 ## Catalog format
 
 ### Recomp catalog

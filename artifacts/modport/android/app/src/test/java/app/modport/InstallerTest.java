@@ -219,8 +219,9 @@ public class InstallerTest {
         AlertDialog selector=ShadowAlertDialog.getLatestAlertDialog();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         ListView list=selector.getListView();
-        assertTrue("The dialog must bind initial checked states before tapping",list.isItemChecked(0));
-        list.performItemClick(list.getChildAt(0),0,list.getItemIdAtPosition(0));
+        int roms=java.util.Arrays.asList(DashboardScreen.KEYS).indexOf("roms");
+        assertTrue("The dialog must bind initial checked states before tapping",list.isItemChecked(roms));
+        list.performItemClick(list.getChildAt(roms),roms,list.getItemIdAtPosition(roms));
         selector.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
         java.util.concurrent.ExecutorService executor=org.robolectric.util.ReflectionHelpers.getField(activity,"worker");
         executor.submit(()->{}).get(5,java.util.concurrent.TimeUnit.SECONDS);

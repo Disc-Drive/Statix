@@ -9,7 +9,7 @@ import android.os.*;
 import org.json.*;
 import java.io.*;
 import java.security.MessageDigest;
-import java.util.Locale;
+import java.util.*;
 
 /** System-managed APK downloads, separate from ZIP mod installation. */
 final class RecompDownloads {
@@ -53,6 +53,17 @@ final class RecompDownloads {
             store.recompDownloads().remove(index);
             if(declined==null)store.state.remove("installPermissionDeclined");else store.state.put("installPermissionDeclined",declined);
             manager.remove(id);throw e;
+        }
+    }
+    void resolveRelease(JSONObject entry) throws Exception {
+        JSONObject resolved=ReleaseDiscovery.resolve(entry),previous=new JSONObject(entry.toString());
+        try{
+            Iterator<String> keys=resolved.keys();while(keys.hasNext()){String key=keys.next();entry.put(key,resolved.get(key));}
+            store.save();
+        }catch(Exception error){
+            List<String> keys=new ArrayList<>();entry.keys().forEachRemaining(keys::add);for(String key:keys)entry.remove(key);
+            Iterator<String> old=previous.keys();while(old.hasNext()){String key=old.next();entry.put(key,previous.get(key));}
+            throw error;
         }
     }
     static final class Status {
@@ -101,6 +112,12 @@ final class RecompDownloads {
         }
         Uri uri=manager.getUriForDownloadedFile(record.getLong("downloadId"));
         if(uri==null)throw new IOException("Downloaded APK is unavailable.");
+        // Some author catalogs omit the package. Keep the verified APK identity
+        // so installed ports without Android's game-category flag reach Home.
+        if(expected.isEmpty()&&info.packageName!=null&&!info.packageName.isEmpty()){
+            record.put("package",info.packageName);
+            try{store.save();}catch(Exception error){record.put("package",expected);throw error;}
+        }
         return uri;
     }
     void remove(JSONObject record) throws Exception {

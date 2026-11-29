@@ -21,6 +21,8 @@ final class EnglishCatalog {
         TITLES.put("devilutionx","Diablo & Hellfire");
         TITLES.put("igor","Igor: Objective Uikokahonia");
         TITLES.put("dw3-ds","Digimon World 3");
+        TITLES.put("black-android","BLACK");
+        ORIGINAL_PLATFORMS.put("black-android","xbox");
         for(String id:new String[]{"soh","2ship2harkinian"})ORIGINAL_PLATFORMS.put(id,"n64");
         for(String id:new String[]{"cubeevil4","paper-cut"})ORIGINAL_PLATFORMS.put(id,"gamecube");
         for(String id:new String[]{"dw3-ds","silent-hill-decomp"})ORIGINAL_PLATFORMS.put(id,"ps1");
@@ -75,8 +77,9 @@ final class EnglishCatalog {
         // Unknown images stay hidden; the caller draws an English-title portrait instead.
         if("logo".equals(kind))return "";
         String platform=entry.optString("platformId");
-        String original=ORIGINAL_PLATFORMS.get(key(entry));
+        String artwork=entry.optString("artworkId",key(entry));
+        String original=ORIGINAL_PLATFORMS.get(artwork);
         if(original!=null&&!platform.isEmpty()&&!original.equals(platform))return "";
-        return COVERS.getOrDefault(key(entry),"");
+        return COVERS.getOrDefault(artwork,"");
     }
 }

@@ -224,3 +224,17 @@ mtime_ms = 1795958362785
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/1fc1b803-20ca-4f78-a7eb-8187701b2f63/f260f424-3179-4ec0-b796-35774e8008dd"
 storage_version_token = "1795958556016393"
 content_type = "image/png"
+
+[[outputs]]
+id = "X7KFCDrrIndo_1rf9u961"
+uri = "file://generated-artifacts/modport/Statix-0.8.6-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.6 APK"
+description = "Android update with an installed-game Home, three additional catalog sources, duplicate merging, and corrected original Xbox artwork for BLACK. Same application ID and signing certificate as the previous APK."
+logical_id = "81c93dbb-122f-4e6a-8816-2c78969464a2"
+content_hash = "sha256:a7ff33144b57ca35dc52410835ad96e4bf81a1a72660a0c1e6316274d197cb25"
+size = 293871
+mtime_ms = 1795962481857
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/81c93dbb-122f-4e6a-8816-2c78969464a2/65698ed3-fb70-490b-9e1a-c21785170b75"
+storage_version_token = "1795962563847674"
+content_type = "application/octet-stream"

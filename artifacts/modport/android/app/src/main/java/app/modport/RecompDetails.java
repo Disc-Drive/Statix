@@ -85,6 +85,7 @@ final class RecompDetails {
     private JSONObject preferredBuild() {
         for(JSONObject build:game.builds)
             if(installedPackages.contains(build.optString("package")))return build;
+        for(JSONObject build:game.builds)if(CatalogMerge.downloadable(build))return build;
         return game.entry;
     }
 
@@ -134,7 +135,8 @@ final class RecompDetails {
 
     private void addBuildSelector(LinearLayout parent) {
         if(game.builds.size()<2) {
-            parent.addView(ui.text("Build · "+selectedBuild.optString("version","latest"),12,MainActivity.MUTED));
+            String version=selectedBuild.optString("version");
+            parent.addView(ui.text(version.isEmpty()?"Project listing":"Build · "+version,12,MainActivity.MUTED));
             return;
         }
         TextView choose=ui.text("Build · "+buildLabel(selectedBuild)+"  ▾",13,MainActivity.INK);
@@ -156,11 +158,12 @@ final class RecompDetails {
     }
 
     private String buildLabel(JSONObject build) {
-        String version=build.optString("version","Build");
+        String version=build.optString("version");
+        if(version.isEmpty())return "Project · "+build.optString("repo","Setup guide");
         String platform=build.optString("platform","");
         String type=build.optString("type","");
         String suffix=type.isEmpty()?platform:type;
-        return version+(suffix.isEmpty()?"":" · "+suffix);
+        return version+(suffix.isEmpty()?"":" · "+suffix)+" · "+build.optString("repo");
     }
 
     private void addActions(LinearLayout parent) {
@@ -168,7 +171,15 @@ final class RecompDetails {
         boolean installed=installedPackages.contains(packageName);
         String compatibility=RecompBrowse.compatibility(selectedBuild,Build.VERSION.SDK_INT,Build.SUPPORTED_ABIS);
         JSONObject existing=downloads.existing(selectedBuild);
-        if(existing!=null) {
+        if(!CatalogMerge.downloadable(selectedBuild)){
+            String page=selectedBuild.optString("sourcePage"),repo=selectedBuild.optString("repo");
+            if(!repo.isEmpty()||(!selectedBuild.optBoolean("storeOnly")&&page.startsWith("https://droidports.com/games/")))
+                parent.addView(ui.button("Check for Android APK",true,()->ui.work("Checking author releases",()->{
+                    downloads.resolveRelease(selectedBuild);ui.runOnUiThread(this::renderBuild);return "";
+                })));
+            if(!page.isEmpty())parent.addView(ui.button("Setup guide",false,()->openProject(page)));
+            else if(!repo.isEmpty())parent.addView(ui.button("Project page",false,()->openProject(repo)));
+        }else if(existing!=null) {
             parent.addView(ui.button("In Downloads · open downloads",true,()->{
                 dialog.dismiss();ui.navigate("Downloads");
             }));
@@ -237,7 +248,13 @@ final class RecompDetails {
         if(!stats.isEmpty()&&!stats.equals("Update date unavailable"))section.addView(ui.text(stats,12,MainActivity.MUTED));
         String repo=selectedBuild.optString("repo","");
         if(!repo.isEmpty())section.addView(ui.text(repo,13,MainActivity.INK));
-        section.addView(ui.button("Project page",false,()->openProject(repo)));
+        if(!repo.isEmpty())section.addView(ui.button("Project page",false,()->openProject(repo)));
+        JSONArray references=selectedBuild.optJSONArray("catalogs");
+        if(references!=null)for(int i=0;i<references.length();i++){
+            JSONObject ref=references.optJSONObject(i);if(ref==null||ref.optString("url").isEmpty())continue;
+            String url=ref.optString("url");
+            section.addView(ui.button(ref.optString("name","Catalog listing"),false,()->openProject(url)));
+        }
     }
 
     private LinearLayout section(String title) {
@@ -263,8 +280,9 @@ final class RecompDetails {
         if(repo==null||repo.trim().isEmpty()){ui.showError("Project link is not available.");return;}
         try {
             String url=repo.startsWith("http://")||repo.startsWith("https://")?repo:"https://github.com/"+repo;
+            ModRepository.https(url);
             ui.startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)));
-        }catch(ActivityNotFoundException error){ui.showError("No browser installed");}
+        }catch(Exception error){ui.showError("Could not open project link.");}
     }
     private static String size(long bytes) {
         return bytes<0?"Size unknown":String.format(Locale.ROOT,"%.1f MiB",bytes/(1024.0*1024.0));
