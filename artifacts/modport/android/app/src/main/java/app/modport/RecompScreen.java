@@ -84,12 +84,17 @@ final class RecompScreen {
         LinearLayout brand=AppIcons.row(ui,"STATIX",ui.getPackageName(),18,MainActivity.WHITE);
         ((TextView)brand.getChildAt(1)).setTextColor(ui.isLightAppearance()?MainActivity.INK:MainActivity.ORANGE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        Button searchButton=ui.button("⌕  Search",false,this::openSearch);
+        Button searchButton=ui.button("Search",false,this::openSearch);
+        searchButton.setGravity(Gravity.CENTER);searchButton.setIncludeFontPadding(false);
+        searchButton.setPadding(ui.dpSize(12),0,ui.dpSize(12),0);
+        searchButton.setCompoundDrawablePadding(ui.dpSize(6));
+        searchButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                new ToolbarIconDrawable(ToolbarIconDrawable.Kind.SEARCH,MainActivity.INK,ui.dpSize(18)),null,null,null);
         searchButton.setContentDescription("Search");
         header.addView(searchButton,new LinearLayout.LayoutParams(ui.dpSize(114),ui.dpSize(42)));
-        iconButton(header,"↻","Refresh catalog",()->refresh(ui,store));
-        iconButton(header,"⇅","Sort and filters",this::showFilters);
-        iconButton(header,"⋯","Tools",this::showTools);
+        iconButton(header,ToolbarIconDrawable.Kind.REFRESH,"Refresh catalog",()->refresh(ui,store));
+        iconButton(header,ToolbarIconDrawable.Kind.SORT,"Sort and filters",this::showFilters);
+        iconButton(header,ToolbarIconDrawable.Kind.MORE,"Tools",this::showTools);
         controls.addView(header);
         HorizontalScrollView statusScroll=new HorizontalScrollView(ui);
         statusScroll.setHorizontalScrollBarEnabled(false);statusScroll.setFillViewport(true);
@@ -105,14 +110,15 @@ final class RecompScreen {
         platformRow.setPadding(0,ui.dpSize(5),0,ui.dpSize(5));
         FrameLayout platformBar=new FrameLayout(ui);
         platformBar.addView(platformRow,new FrameLayout.LayoutParams(-1,-2));
-        TextView chromeToggle=ui.heading("⌃",22,MainActivity.MUTED);
+        ImageButton chromeToggle=icon(ToolbarIconDrawable.Kind.UP,MainActivity.MUTED);
         chromeToggle.setTag("recompChromeToggle");chromeToggle.setContentDescription("Hide navigation and filters");
-        chromeToggle.setGravity(Gravity.CENTER);chromeToggle.setFocusable(true);chromeToggle.setClickable(true);
+        chromeToggle.setFocusable(true);chromeToggle.setClickable(true);chromeToggle.setBackground(null);
         FrameLayout.LayoutParams toggleParams=new FrameLayout.LayoutParams(ui.dpSize(44),ui.dpSize(48),Gravity.END|Gravity.CENTER_VERTICAL);
         platformBar.addView(chromeToggle,toggleParams);shell.addView(platformBar);
         chrome=new RecompChrome(controls,ui.findViewById(android.R.id.content).findViewWithTag("mainNavigationBar"),
                 ui.dpSize(40),ui.dpSize(20),()->searchField==null||!searchField.hasFocus(),compact->{
-            chromeToggle.setSelected(compact);chromeToggle.setText(compact?"⌄":"⌃");
+            chromeToggle.setSelected(compact);chromeToggle.setImageDrawable(new ToolbarIconDrawable(
+                    compact?ToolbarIconDrawable.Kind.DOWN:ToolbarIconDrawable.Kind.UP,MainActivity.MUTED,ui.dpSize(22)));
             chromeToggle.setContentDescription(compact?"Show navigation and filters":"Hide navigation and filters");
         });
         chromeToggle.setOnClickListener(v->chrome.toggle());
@@ -171,11 +177,25 @@ final class RecompScreen {
         results=ui.column();resultsHost.addView(results,new FrameLayout.LayoutParams(-1,-1));
         shell.addView(resultsHost,new LinearLayout.LayoutParams(-1,0,1));
         fill();
+        HorizontalGameShelf entryShelf=shelf;
+        if(entryShelf!=null)entryShelf.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+            public void onLayoutChange(View view,int l,int t,int r,int b,int oldL,int oldT,int oldR,int oldB){
+                if(b<=t)return;view.removeOnLayoutChangeListener(this);
+                view.post(()->{
+                    if(shelf==entryShelf&&!searchField.hasFocus()&&!ui.isWorking())entryShelf.focusIndex(entryShelf.selectedIndex());
+                });
+            }
+        });
     }
 
     private int screenWidthDp(){return (int)(ui.getResources().getDisplayMetrics().widthPixels/ui.getResources().getDisplayMetrics().density);}
-    private void iconButton(LinearLayout row,String glyph,String label,Runnable action) {
-        TextView button=ui.heading(glyph,25,MainActivity.INK);button.setGravity(Gravity.CENTER);
+    private ImageButton icon(ToolbarIconDrawable.Kind kind,int color){
+        ImageButton button=new ImageButton(ui);button.setPadding(ui.dpSize(8),ui.dpSize(8),ui.dpSize(8),ui.dpSize(8));
+        button.setScaleType(ImageView.ScaleType.CENTER);button.setImageTintList(null);
+        button.setImageDrawable(new ToolbarIconDrawable(kind,color,ui.dpSize(22)));return button;
+    }
+    private void iconButton(LinearLayout row,ToolbarIconDrawable.Kind kind,String label,Runnable action) {
+        ImageButton button=icon(kind,MainActivity.INK);
         button.setContentDescription(label);button.setFocusable(true);button.setClickable(true);
         button.setBackground(ui.rounded(MainActivity.SURFACE,22));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ui.dpSize(40),ui.dpSize(40));

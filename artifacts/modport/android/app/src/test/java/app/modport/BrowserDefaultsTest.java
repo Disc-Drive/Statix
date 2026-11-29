@@ -2,6 +2,7 @@ package app.modport;
 
 import android.app.AlertDialog;
 import android.content.*;
+import android.graphics.*;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
@@ -120,6 +121,56 @@ public class BrowserDefaultsTest {
         HorizontalGameShelf shelf=root.findViewWithTag("installedShelf");assertNotNull(shelf);assertEquals(30,shelf.itemCount());
         assertTrue(shelf.getChildCount()>0);assertTrue(shelf.getChildCount()<12);
         shelf.scrollToPosition(29);layout(root);shelf.focusIndex(29);layout(root);assertEquals(29,shelf.selectedIndex());activity.finish();
+    }
+    @Test public void shoulderEntryFocusesTheFirstCoverButSleepAndTaskRestoreKeepTheCurrentCover() throws Exception{
+        org.robolectric.android.controller.ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity activity=controller.get();layout(activity.findViewById(android.R.id.content));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_BUTTON_R1));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_BUTTON_R1));
+        assertEquals("Recomps",activity.currentTab());View root=activity.findViewById(android.R.id.content);layout(root);
+        HorizontalGameShelf shelf=root.findViewWithTag("recompShelf");
+        View first=shelf.findViewHolderForAdapterPosition(0).itemView;
+        assertTrue("Entry focus belongs to the first cover, not the toolbar or bottom navigation",first.hasFocus());
+        assertSame(first,root.findFocus());
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_DPAD_RIGHT));
+        layout(root);assertEquals(1,shelf.selectedIndex());
+        controller.pause().stop();controller.restart().start().resume().visible();layout(root);
+        assertSame(shelf,root.findViewWithTag("recompShelf"));assertEquals(1,shelf.selectedIndex());
+        assertTrue(shelf.findViewHolderForAdapterPosition(1).itemView.hasFocus());
+        Bundle saved=new Bundle();controller.pause().saveInstanceState(saved).stop().destroy();
+        controller=Robolectric.buildActivity(MainActivity.class).setup(saved);activity=controller.get();
+        root=activity.findViewById(android.R.id.content);layout(root);shelf=root.findViewWithTag("recompShelf");
+        assertEquals(1,shelf.selectedIndex());assertTrue(shelf.findViewHolderForAdapterPosition(1).itemView.hasFocus());
+        activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);layout(root);
+        shelf=root.findViewWithTag("recompShelf");assertEquals(0,shelf.selectedIndex());
+        first=shelf.findViewHolderForAdapterPosition(0).itemView;assertTrue(first.hasFocus());
+        assertTrue(first.requestFocusFromTouch());
+        View above=first.focusSearch(View.FOCUS_UP);assertNotNull("The toolbar must still be reachable",above);
+        assertTrue(above.requestFocusFromTouch());assertFalse(first.hasFocus());
+        View search=description(root,"Search");search.performClick();layout(root);
+        assertTrue(description(root,"Search games, platforms or projects").hasFocus());
+        controller.pause().stop().destroy();
+    }
+    @Test public void toolbarSymbolsAreCenteredIndependentlyOfFontBaselines(){
+        for(ToolbarIconDrawable.Kind kind:ToolbarIconDrawable.Kind.values()){
+            ToolbarIconDrawable icon=new ToolbarIconDrawable(kind,Color.WHITE,48);icon.setBounds(0,0,48,48);
+            Bitmap bitmap=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);icon.draw(new Canvas(bitmap));
+            int left=48,top=48,right=-1,bottom=-1;
+            for(int y=0;y<48;y++)for(int x=0;x<48;x++)if(Color.alpha(bitmap.getPixel(x,y))>40){
+                left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+            }
+            assertTrue(kind+" must draw a visible symbol",right>left&&bottom>top);
+            assertEquals(kind+" horizontal centering",24,(left+right+1)/2f,1.5f);
+            assertEquals(kind+" vertical centering",24,(top+bottom+1)/2f,1.5f);
+        }
+    }
+    private View description(View view,String label){
+        if(label.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View found=description(((ViewGroup)view).getChildAt(i),label);if(found!=null)return found;
+        }
+        return null;
     }
     private void layout(View root){
         root.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));

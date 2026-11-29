@@ -163,10 +163,18 @@ button immediately left of Refresh.
 
 A fresh launch after completely closing the app always starts at Home, with
 standard catalog filters and the user's saved sort order. The former Start page
-override is no longer shown or applied. Platform, search, build type, requirements,
-status, selected game and carousel position survive page changes, sleep/wake and
-Android's restoration of an existing task. They are kept in the active Activity
-and its small saved-instance Bundle, not long-lived browser preferences.
+override is no longer shown or applied. Platform, search, build type, requirements
+and status survive page changes within the active task. Direct navigation into
+Recomps starts focus and scrolling at its first matching cover, rather than a
+toolbar control. Sleep/wake and Android task restoration keep the current page,
+selected cover and carousel position. Home and Emulators also retain their
+carousel positions across page changes. Task selections live in the Activity and
+its small saved-instance Bundle, not long-lived browser preferences.
+
+Initial cover focus is requested after layout and does not repeat during search
+editing or filter changes. The toolbar remains reachable by directional control.
+Search, refresh, sort, more and the controls chevron use centered drawn symbols,
+not font glyphs whose baselines can sit too low inside a button.
 
 Sort order, including Highest rated, is saved when explicitly chosen and is not
 changed by Reset filters, sleep or closing the app. Favorites, appearance,

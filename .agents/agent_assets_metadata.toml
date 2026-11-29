@@ -336,3 +336,17 @@ mtime_ms = 1795977492508
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/4222d1ee-0355-49e7-be19-3847fe669fb7/71191c65-c9a0-4e97-81b4-1fd95e3da2c4"
 storage_version_token = "1795977504252252"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "OKj8yeI_s037VunamcXEf"
+uri = "file://generated-artifacts/modport/Statix-0.8.14-debug.apk"
+type = "unspecified"
+title = "Statix 0.8.14 APK"
+description = "Entering Recomps starts controller focus on the first cover. Sleep and task restoration keep the current selection. Search, refresh, sort, menu and chevron icons are centered without font-baseline offsets. Install over the current app."
+logical_id = "9cfbad06-0da9-4663-8fe5-4fc0b0255e76"
+content_hash = "sha256:30ee26048d772b9f151e73f21b9ac3d58dc21cb3ee7bcee784a528b76fe4b022"
+size = 2693933
+mtime_ms = 1795978962427
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/9cfbad06-0da9-4663-8fe5-4fc0b0255e76/91caa539-0e70-4b1f-9002-590112464478"
+storage_version_token = "1795978974449306"
+content_type = "application/octet-stream"

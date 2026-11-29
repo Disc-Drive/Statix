@@ -338,7 +338,11 @@ public final class MainActivity extends Activity {
         if(entries.length()==0||allLackArtwork||lacksBrowseData||store.state.optInt("catalogVersion")<1)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
-        tab=destination(destination);render();
+        String next=destination(destination);
+        if("Recomps".equals(next)&&!"Recomps".equals(tab)&&browserSession!=null){
+            browserSession=new Bundle(browserSession);browserSession.remove("shelf");browserSession.remove("selectedGame");
+        }
+        tab=next;render();
     }
     private String destination(String page){return "ROMs".equals(page)?"Emulators":"Games".equals(page)?"Home":page;}
     void setTab(String destination) {tab=destination(destination);}
@@ -509,7 +513,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Statix 0.8.13\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Statix 0.8.14\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
