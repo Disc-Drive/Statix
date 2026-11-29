@@ -77,14 +77,6 @@ gradle :app:testDebugUnitTest
 
 See [Publishing APK updates](docs/PUBLISHING.md) for the release process. Keep APKs in GitHub Releases, not the source tree.
 
-## Catalogs and projects
-
-Statix uses public catalog information and links back to individual projects:
-
-- [Recompa](https://recompa.app/)
-- [Recompedia](https://recompedia.com/platform/android)
-- [DroidPorts](https://droidports.com/)
-- [Open Ports Games](https://openportsgames.com/en/)
 
 Game builds, artwork, and catalog information belong to their respective creators. Statix is an independent frontend, not an emulator or an official product of those projects.
 
