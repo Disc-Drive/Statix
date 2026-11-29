@@ -112,7 +112,7 @@ public class BrowserDefaultsTest {
             info.applicationInfo=new android.content.pm.ApplicationInfo();info.applicationInfo.packageName=pkg;
             info.applicationInfo.nonLocalizedLabel=String.format(Locale.US,"Installed %02d",i);
             info.applicationInfo.category=android.content.pm.ApplicationInfo.CATEGORY_GAME;info.applicationInfo.enabled=true;
-            pm.installPackage(info);pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_modport));
+            pm.installPackage(info);pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_statix));
             android.content.pm.ResolveInfo resolve=new android.content.pm.ResolveInfo();resolve.activityInfo=new android.content.pm.ActivityInfo();
             resolve.activityInfo.applicationInfo=info.applicationInfo;resolve.activityInfo.packageName=pkg;resolve.activityInfo.name=pkg+".Main";
             pm.addResolveInfoForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),resolve);

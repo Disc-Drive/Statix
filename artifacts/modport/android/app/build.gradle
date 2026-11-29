@@ -18,7 +18,9 @@ android {
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
-            systemProperty "modport.catalogFixture", rootProject.file("../../../generated-artifacts/modport/recomp-index.json").absolutePath
+            def fixture = project.providers.gradleProperty("catalogFixture").getOrElse("test-data/recomp-index.json")
+            systemProperty "statix.catalogFixture", rootProject.file(fixture).absolutePath
+            systemProperty "statix.testOutput", project.layout.buildDirectory.dir("native-previews").get().asFile.absolutePath
         }
     }
 }

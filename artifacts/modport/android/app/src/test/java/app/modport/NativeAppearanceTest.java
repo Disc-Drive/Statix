@@ -22,19 +22,21 @@ import static org.junit.Assert.*;
 public class NativeAppearanceTest {
     Context context;
     ModStore store;
-    File output;
+    File output,artworkFixtures;
     @Before public void seed() throws Exception {
         context=RuntimeEnvironment.getApplication();
         context.getSharedPreferences("recomp_browser",0).edit().clear().putString("sort","Name A–Z").commit();
         context.getSharedPreferences("artwork_health",0).edit().clear().commit();
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",
                 new String[]{"arm64-v8a","armeabi-v7a"});
-        Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
+        Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_statix));
         new File(context.getFilesDir(),"modport.json").delete();
         new File(context.getFilesDir(),"modport.json.bak").delete();
         store=new ModStore(context);
         store.state.put("catalogVersion",1).put("startPage","Recomps");
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
+        output=new File(System.getProperty("statix.testOutput","build/native-previews"));output.mkdirs();
+        File snapshot=new File(System.getProperty("statix.catalogFixture","/nonexistent"));
+        artworkFixtures=new File(snapshot.getParentFile(),"artwork-fixtures");
         JSONArray entries=new JSONArray();
         if(snapshot.isFile()) {
             JSONArray catalog=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8"));
@@ -55,12 +57,20 @@ public class NativeAppearanceTest {
                 }else if("logo".equals(kind))entries.getJSONObject(i).getJSONObject("art").remove("logo");
                 else entries.getJSONObject(i).remove("art"); // Tests never fetch artwork over the network.
             }
-            output=new File(snapshot.getParentFile(),"native-previews");output.mkdirs();
         }
         if(entries.length()==0) {
-            for(int i=0;i<8;i++)entries.put(new JSONObject().put("id","sample-"+i).put("name","Sample game "+i)
-                    .put("platform","Nintendo 64").put("type","recomp").put("package","com.example.game"+i)
-                    .put("version","v1.0").put("repo","author/game"+i).put("art",new JSONObject()));
+            String[] ids={"0ad-android-releases","720-degrees-pc-port","a-short-hike","adolfheim",
+                    "aerofoil","devilutionx","gen1recomp","gen2recomped"};
+            for(int i=0;i<ids.length;i++){
+                JSONObject entry=new JSONObject().put("id",ids[i]).put("gameId",ids[i])
+                        .put("name","Sample game "+i).put("platform",i==6?"Game Boy":i==7?"Game Boy Color":"PC")
+                        .put("type","recomp").put("package","com.example.game"+i)
+                        .put("version","v1.0").put("repo","author/game"+i).put("art",new JSONObject())
+                        .put("url","https://github.com/author/game"+i+"/releases/download/v1.0/game.apk")
+                        .put("sha256","0000000000000000000000000000000000000000000000000000000000000000");
+                entry.put("name",EnglishCatalog.title(entry,entry.getString("name")));
+                seedOfflineCover(entry,i);entries.put(entry);
+            }
         }
         // An explicit empty art object keeps fixture-only rendering from triggering a catalog refresh.
         for(int i=0;i<entries.length();i++){
@@ -68,6 +78,16 @@ public class NativeAppearanceTest {
             if(!entries.getJSONObject(i).has("downloads"))entries.getJSONObject(i).put("downloads",-1);
         }
         store.state.put("recomps",entries).put("recompFetchedAt",System.currentTimeMillis());store.save();
+    }
+    private void seedOfflineCover(JSONObject entry,int index) throws Exception {
+        String url=Artwork.source(entry,"cover");assertFalse("Offline UI fixture needs an approved artwork identity",url.isEmpty());
+        File target=Artwork.cacheFile(context,url);target.getParentFile().mkdirs();
+        Bitmap cover=Bitmap.createBitmap(180,270,Bitmap.Config.ARGB_8888);
+        cover.eraseColor(Color.rgb(35+index*18,55+index*12,85+index*10));
+        Canvas canvas=new Canvas(cover);Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+        ink.setColor(Color.WHITE);ink.setTextSize(28);canvas.drawText("Sample "+index,15,140,ink);
+        try(OutputStream out=new FileOutputStream(target)){assertTrue(cover.compress(Bitmap.CompressFormat.PNG,100,out));}
+        cover.recycle();
     }
     @After public void finishPendingArtworkBeforeRobolectricResetsItsLooper() throws Exception {
         // Decode callbacks must not be stranded when Robolectric resets the main
@@ -130,7 +150,7 @@ public class NativeAppearanceTest {
             android.content.pm.PackageInfo info=new android.content.pm.PackageInfo();info.packageName=pkg;
             info.applicationInfo=new android.content.pm.ApplicationInfo();info.applicationInfo.packageName=pkg;
             info.applicationInfo.nonLocalizedLabel="Emulator "+(i+1);info.applicationInfo.enabled=true;pm.installPackage(info);
-            pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_modport));
+            pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_statix));
             android.content.pm.ResolveInfo resolve=new android.content.pm.ResolveInfo();resolve.isDefault=true;
             resolve.activityInfo=new android.content.pm.ActivityInfo();resolve.activityInfo.packageName=pkg;resolve.activityInfo.name=pkg+".Main";
             resolve.activityInfo.applicationInfo=info.applicationInfo;resolve.activityInfo.enabled=true;resolve.activityInfo.exported=true;
@@ -207,7 +227,7 @@ public class NativeAppearanceTest {
             if(image.getHeight()>120&&image.getGlobalVisibleRect(bounds)&&bounds.height()>=image.getHeight()-4)visibleTile=true;
         }
         assertTrue("A complete artwork tile must be visible without scrolling",visibleTile);
-        if(new File(System.getProperty("modport.catalogFixture","/nonexistent")).isFile()){
+        if(new File(System.getProperty("statix.catalogFixture","/nonexistent")).isFile()){
             int realCovers=0;
             for(int attempt=0;attempt<40;attempt++){
                 Shadows.shadowOf(Looper.getMainLooper()).idle();realCovers=0;
@@ -337,7 +357,7 @@ public class NativeAppearanceTest {
             pkg.applicationInfo.packageName=pkg.packageName;pkg.applicationInfo.nonLocalizedLabel="Installed game "+i;
             pkg.applicationInfo.category=android.content.pm.ApplicationInfo.CATEGORY_GAME;
             pkg.applicationInfo.enabled=true;pm.installPackage(pkg);
-            pm.setApplicationIcon(pkg.packageName,context.getDrawable(R.drawable.ic_modport));
+            pm.setApplicationIcon(pkg.packageName,context.getDrawable(R.drawable.ic_statix));
             android.content.pm.ResolveInfo launch=new android.content.pm.ResolveInfo();
             launch.activityInfo=new android.content.pm.ActivityInfo();
             launch.activityInfo.packageName=pkg.packageName;launch.activityInfo.name=pkg.packageName+".Main";
@@ -419,9 +439,10 @@ public class NativeAppearanceTest {
             String url=Artwork.source(entry,"cover");
             if(!url.isEmpty()){
                 File target=Artwork.cacheFile(context,url);
-                File fixture=new File(new File(output.getParentFile(),"artwork-fixtures"),target.getName());
-                assertTrue(fixture.isFile());target.getParentFile().mkdirs();
-                Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                File fixture=new File(artworkFixtures,target.getName());
+                target.getParentFile().mkdirs();
+                if(fixture.isFile())Files.copy(fixture.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                else seedOfflineCover(entry,records.length());
             }
         }
         store.state.put("recomps",records).put("showUnavailableArtwork",true);store.save();
@@ -438,7 +459,7 @@ public class NativeAppearanceTest {
         assertFalse(hasText(root,"Diablo y Hellfire"));activity.finish();
     }
     @Test public void originalOcarinaCoverFitsCompletelyOnTheDetailsPage() throws Exception {
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
+        File snapshot=new File(System.getProperty("statix.catalogFixture","/nonexistent"));
         Assume.assumeTrue(snapshot.isFile());
         JSONArray all=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8"));
         JSONObject original=null;
@@ -545,7 +566,7 @@ public class NativeAppearanceTest {
         assertFalse(Arrays.asList(RecompLibrary.STATUSES).contains("Installed"));activity.finish();
     }
     @Test public void blackUsesItsOriginalXboxCover() throws Exception {
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));Assume.assumeTrue(snapshot.isFile());
+        File snapshot=new File(System.getProperty("statix.catalogFixture","/nonexistent"));Assume.assumeTrue(snapshot.isFile());
         JSONArray all=RecompCatalog.parse(new String(Files.readAllBytes(snapshot.toPath()),"UTF-8"));JSONObject black=null;
         for(int i=0;i<all.length();i++)if("black-android".equals(all.getJSONObject(i).optString("gameId"))){black=all.getJSONObject(i);break;}
         assertNotNull(black);String url=Artwork.source(black,"cover");assertTrue(url.contains("Microsoft_-_Xbox"));assertTrue(url.contains("Black%20%28USA%29"));

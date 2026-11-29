@@ -36,7 +36,7 @@ public class LibraryPresentationTest {
         info.applicationInfo.nonLocalizedLabel=name;info.applicationInfo.enabled=true;
         info.applicationInfo.category=game?ApplicationInfo.CATEGORY_GAME:ApplicationInfo.CATEGORY_PRODUCTIVITY;
         org.robolectric.shadows.ShadowPackageManager pm=Shadows.shadowOf(context.getPackageManager());pm.installPackage(info);
-        pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_modport));
+        pm.setApplicationIcon(pkg,context.getDrawable(R.drawable.ic_statix));
         ResolveInfo resolve=new ResolveInfo();resolve.activityInfo=new ActivityInfo();resolve.activityInfo.applicationInfo=info.applicationInfo;
         resolve.activityInfo.packageName=pkg;resolve.activityInfo.name=pkg+".Main";resolve.activityInfo.enabled=true;resolve.activityInfo.exported=true;
         pm.addResolveInfoForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),resolve);

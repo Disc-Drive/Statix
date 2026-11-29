@@ -6,7 +6,7 @@ A native Android frontend for recomps on gaming handhelds.
 
 ## Run & Operate
 
-- Native Android APK: `ANDROID_HOME="$PWD/generated-artifacts/android-tools/sdk" gradle -p artifacts/modport/android :app:assembleDebug`
+- Native Android APK: `ANDROID_HOME="$PWD/generated-artifacts/android-tools/sdk" ./artifacts/modport/android/gradlew -p artifacts/modport/android :app:assembleDebug`
 - Android simulation tests: same command with `:app:testDebugUnitTest`.
 - The native app runs standalone and does not use the API server or database.
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
@@ -30,6 +30,14 @@ A native Android frontend for recomps on gaming handhelds.
 - `artifacts/modport/android/` — native Android app and APK build.
 - `artifacts/modport/android/README.md` — native capabilities, safety limits, and testing instructions.
 - `artifacts/modport/src/` — earlier website prototype, not the requested Android app.
+
+## Public Android repository
+
+- The user approved an Android-only GitHub repository with conventional `app/`, `gradle/`, wrapper scripts, `tools/` and `docs/` at its root. Exclude platform configuration, agent folders and the old web/API workspace from that public tree.
+- Keep this development workspace separate from the public source layout. Do not upload or mirror its entire root back to GitHub. Native edits here remain under `artifacts/modport/android/`; map that project to the public repository root.
+- `.local/tools/prepare_android_repository.py` prepares the whitelisted source layout using the native project, the latest public README, docs and `.local/android-templates/`. Preserve independent GitHub README edits, including the user's removed install step.
+- The Gradle project and launcher drawable use Statix naming. The application ID, Java namespace, component names and existing data filenames deliberately remain compatible with installed builds; do not rename them for cosmetic consistency.
+- Use the Gradle wrapper and portable tests. Optional real-catalog checks accept `-PcatalogFixture=/absolute/path/to/recomp-index.json`; native UI checks generate offline portraits when it is absent.
 
 ## Architecture decisions
 

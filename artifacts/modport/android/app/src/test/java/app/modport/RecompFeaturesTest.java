@@ -214,7 +214,7 @@ public class RecompFeaturesTest {
         catch(IOException expected){assertTrue(expected.getMessage().contains("Checksum mismatch"));}
     }
     @Test public void appIdentityIncludesAnIconAndLabel() {
-        Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
+        Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_statix));
         LinearLayout identity=AppIcons.row(context,"Installed app",context.getPackageName(),20,MainActivity.NAVY);
         assertTrue(identity.getChildAt(0) instanceof ImageView);
         assertNotNull(((ImageView)identity.getChildAt(0)).getDrawable());
@@ -287,7 +287,7 @@ public class RecompFeaturesTest {
         activity.navigate("Home");activity.finish();
     }
     @Test public void parsesCurrentPublicCatalogSnapshot() throws Exception {
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
+        File snapshot=new File(System.getProperty("statix.catalogFixture","/nonexistent"));
         Assume.assumeTrue(snapshot.isFile());
         String json=new String(Files.readAllBytes(snapshot.toPath()),java.nio.charset.StandardCharsets.UTF_8);
         JSONArray entries=RecompCatalog.parse(json);

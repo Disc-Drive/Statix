@@ -209,7 +209,7 @@ final class HorizontalGameShelf extends RecyclerView {
             }else{
                 card.image.setImageDrawable(null);
                 try{card.image.setImageDrawable(ui.getPackageManager().getApplicationIcon(item.pkg));}
-                catch(Exception unavailable){card.image.setImageResource(R.drawable.ic_modport);}
+                catch(Exception unavailable){card.image.setImageResource(R.drawable.ic_statix);}
             }
             paint(card.tile,card.tile.hasFocus());
         }

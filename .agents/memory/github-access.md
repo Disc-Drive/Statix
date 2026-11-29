@@ -16,3 +16,9 @@ Start a fresh browser worker if continuing an earlier one is rejected for differ
 **Why:** A browser worker created under earlier connector authority could not be continued after the authority changed. The fresh worker did not inherit its signed-in GitHub session.
 
 **How to apply:** Do not retry the rejected worker or assume its login survives. Check the new browser's actual sign-in state and use a sign-in takeover only if necessary, then verify repository write access before making the authorized changes.
+
+Prepare the local changes before requesting a publishing sign-in, then complete the authorized browser writes in the same continuation.
+
+**Why:** The browser notebook also reset between inspection and a later publishing continuation, dropping a previously verified GitHub login during local build work.
+
+**How to apply:** Do independent builds and file preparation first. After handback, verify write access and proceed through the prepared operation without stopping after inspection. A previous successful sign-in is not proof the current browser remains signed in.

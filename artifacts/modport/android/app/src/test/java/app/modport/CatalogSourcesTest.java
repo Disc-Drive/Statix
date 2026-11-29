@@ -122,7 +122,7 @@ public class CatalogSourcesTest {
         try{ReleaseDiscovery.select(listing,"author/game",releases,url->HASH+"  other.apk\n");fail("A sibling hash is not evidence");}catch(IOException expected){}
     }
     @Test public void actualPublicSourceFixturesParseAndMerge() throws Exception {
-        File snapshot=new File(System.getProperty("modport.catalogFixture","/nonexistent"));
+        File snapshot=new File(System.getProperty("statix.catalogFixture","/nonexistent"));
         File directory=new File(snapshot.getParentFile(),"source-review");
         Assume.assumeTrue(new File(directory,"openports-api").isFile());
         File current=new File(snapshot.getParentFile(),"recomp-index-current.json");if(current.isFile())snapshot=current;
