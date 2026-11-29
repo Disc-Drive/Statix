@@ -33,7 +33,10 @@ final class RecompBrowse {
             };break;
             case "Compatible first": order=(a,b)->Integer.compare(rank(a,sdk,abis),rank(b,sdk,abis));break;
             case "Name A–Z": order=(a,b)->0;break;
-            default: order=(a,b)->Long.compare(published(b),published(a));
+            default:
+                Map<JSONObject,Long> dates=new IdentityHashMap<>();
+                for(JSONObject entry:matches)dates.put(entry,published(entry));
+                order=(a,b)->Long.compare(dates.get(b),dates.get(a));
         }
         Comparator<JSONObject> names=Comparator.comparing(e->e.optString("name"),String.CASE_INSENSITIVE_ORDER);
         matches.sort(order.thenComparing(names).thenComparing(e->e.optString("repo")).thenComparing(e->e.optString("id")));

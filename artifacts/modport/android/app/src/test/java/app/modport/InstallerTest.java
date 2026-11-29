@@ -212,6 +212,7 @@ public class InstallerTest {
 
     @Test public void dashboardSelectorSavesAndHidesSectionsAfterReopen() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        activity.navigate("Home");
         ViewGroup root=activity.findViewById(android.R.id.content);
         assertNotNull(findText(root,"ROM collection"));
         findText(root,"Customize dashboard").performClick();
@@ -236,6 +237,7 @@ public class InstallerTest {
         for(String key:DashboardScreen.KEYS)store.dashboard().put(key,false);
         store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        activity.navigate("Home");
         ViewGroup root=activity.findViewById(android.R.id.content);
         assertNotNull(findText(root,"Your dashboard is clear"));
         assertNotNull(findText(root,"Customize dashboard"));

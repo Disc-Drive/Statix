@@ -142,12 +142,11 @@ public class RecompFeaturesTest {
         activity.navigate("Recomps");
         String text=allText(activity.findViewById(android.R.id.content));
         assertTrue(text.contains("Test Game"));
-        assertTrue(text.contains("Recomps"));
-        assertTrue(text.toLowerCase(java.util.Locale.ROOT).contains("recompa"));
+        assertTrue(text.contains("MODPORT"));
         View details=findDetails(activity.findViewById(android.R.id.content));
         assertNotNull(details);details.performClick();
-        AlertDialog release=ShadowAlertDialog.getLatestAlertDialog();
-        assertTrue(allText(release.getWindow().getDecorView()).contains("Download APK"));
+        Dialog release=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(allText(release.getWindow().getDecorView()).contains("Install"));
         release.dismiss();
         activity.navigate("Home");activity.finish();
     }

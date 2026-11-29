@@ -48,6 +48,7 @@ final class RecompCatalog {
                 double average=rating==null?-1:rating.optDouble("avg",-1);
                 if(ratingCount==0||!Double.isFinite(average)||average<0||average>5){average=-1;ratingCount=0;}
                 JSONObject entry=new JSONObject().put("id",key)
+                        .put("gameId",port.optString("id")).put("addedAt",port.optString("added_at",""))
                         .put("name",port.optString("game",port.optString("name",repo)))
                         .put("portName",port.optString("name",repo))
                         .put("description",port.optString("description",""))

@@ -24,6 +24,16 @@ not removed automatically when Modport itself is uninstalled.
 
 ## What works
 
+- Modport remains an independent app, with its main library and game pages
+  matched to Recompa's Classic arrangement using the official native screenshots
+  as reference, rather than using a generic dashboard as the landing screen.
+- Library views include All, New, Compatible, Installed and Favorites; platform
+  chips count games rather than duplicate builds. New means added within the
+  past 14 days. A game's separate builds stay available together in its details.
+- The existing dashboard, ROM tools, emulator shortcuts and downloads remain
+  secondary tools. Driver selection is not exposed as a cosmetic setting:
+  future per-game support needs a verified integration with that game's driver
+  loader or launch protocol.
 - Recomp browsing has labeled platform, build-type, device-requirements, and sort
   selectors with visible arrows, selection indicators and controller focus.
   Search and selections survive navigation and can be reset together.

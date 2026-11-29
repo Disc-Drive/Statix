@@ -2,13 +2,13 @@
 <resources>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#E2AB68</item>
+        <item name="android:colorAccent">#FF7E3A</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#0D131A</item>
         <item name="android:navigationBarColor">#0D131A</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowBackground">#0F151C</item>
-        <item name="android:colorControlHighlight">#44E2AB68</item>
+        <item name="android:colorControlHighlight">#44FF7E3A</item>
         <item name="android:textColorPrimary">#EFEBDE</item>
         <item name="android:textColorSecondary">#99A5AB</item>
     </style>

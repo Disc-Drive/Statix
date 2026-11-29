@@ -129,29 +129,34 @@ public class RecompBrowseTest {
         store.state.put("recomps",entries);store.save();
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
         View root=activity.findViewById(android.R.id.content);
-        Spinner sort=findSpinner(root,"Sort");assertNotNull(sort);
-        sort.setSelection(Arrays.asList(RecompBrowse.SORTS).indexOf("Most downloaded"));idle(root);
+        assertEquals("Recomps",activity.currentTab());
+        chooseSort(root,"Most downloaded");idle(root);
         assertTrue(cards(root).get(0).getContentDescription().toString().startsWith("Game 61,"));
-        EditText search=findSearch(root);search.setText("Game 61");idle(root);assertEquals(1,cards(root).size());
+        findDescription(root,"Search").performClick();
+        EditText search=findSearch(root);assertTrue(search.isShown());search.setText("Game 61");idle(root);assertEquals(1,cards(root).size());
         activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
         assertEquals("Game 61",findSearch(root).getText().toString());
-        assertEquals("Most downloaded",findSpinner(root,"Sort").getSelectedItem());
+        assertEquals("Most downloaded",context.getSharedPreferences("recomp_browser",0).getString("sort",""));
         findText(root,"Reset").performClick();idle(root);
         assertEquals("",findSearch(root).getText().toString());
-        assertEquals("Recently updated",findSpinner(root,"Sort").getSelectedItem());assertEquals(40,cards(root).size());
+        assertEquals("Recently updated",context.getSharedPreferences("recomp_browser",0).getString("sort",""));assertEquals(48,cards(root).size());
         activity.finish();
     }
     @Test public void nativeChooserRemainsReadableInLightModeAndOffersAllSorts() throws Exception {
         store.state.put("appearance","light").put("recomps",new JSONArray().put(entry("Game",100)));store.save();
-        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Recomps");
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();activity.navigate("Settings");
         View root=activity.findViewById(android.R.id.content);idle(root);
-        Spinner sort=findSpinner(root,"Sort");assertNotNull(sort);
+        Spinner sort=findSpinner(root,"Appearance");assertNotNull(sort);
         TextView choice=(TextView)sort.getAdapter().getDropDownView(0,null,new LinearLayout(activity));
         assertEquals(MainActivity.WHITE,choice.getCurrentTextColor());
         assertTrue(Color.luminance(((android.graphics.drawable.ColorDrawable)choice.getBackground().getCurrent()).getColor())<0.1);
-        assertNotNull(sort.getOnFocusChangeListener());assertEquals(5,sort.getAdapter().getCount());
-        assertTrue(sort.getContentDescription().toString().contains("Sort"));
-        sort.performClick();Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertNotNull(sort.getOnFocusChangeListener());
+        activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);
+        findDescription(root,"Sort and filters").performClick();
+        android.app.AlertDialog filters=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        filters.getListView().performItemClick(null,2,2);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         android.app.AlertDialog dialog=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull(dialog);assertTrue(dialog.isShowing());assertEquals(5,dialog.getListView().getCount());
         dialog.dismiss();activity.finish();
@@ -159,6 +164,65 @@ public class RecompBrowseTest {
     private void idle(View root){
         root.measure(View.MeasureSpec.makeMeasureSpec(1920,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(1080,View.MeasureSpec.EXACTLY));
         root.layout(0,0,1920,1080);Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    }
+    @Test public void groupedDetailsSwitchEveryBuildFieldAndFavoritesPersist() throws Exception {
+        JSONObject first=entry("Zelda",10).put("gameId","zelda").put("id","zelda#first")
+                .put("repo","author/first").put("version","v1").put("description","First build description")
+                .put("assets",new JSONArray().put(new JSONObject().put("label","First files").put("instructions_md","First instructions")));
+        JSONObject second=entry("Zelda",20).put("gameId","zelda").put("id","zelda#second")
+                .put("repo","other/second").put("version","v2").put("description","Second build description")
+                .put("assets",new JSONArray().put(new JSONObject().put("label","Second files").put("instructions_md","Second instructions")));
+        second.getJSONObject("requirements").put("min_sdk",99);
+        store.state.put("recomps",new JSONArray().put(first).put(second).put(entry("Other",1)));store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View root=activity.findViewById(android.R.id.content);idle(root);assertEquals(2,cards(root).size());
+        View game=null;for(View card:cards(root))if(card.getContentDescription().toString().startsWith("Zelda,"))game=card;
+        assertNotNull(game);game.performClick();
+        android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View page=details.getWindow().getDecorView();idle(page);
+        assertTrue(allText(page).contains("First files"));
+        findDescription(page,"Toggle favorite").performClick();
+        assertTrue(context.getSharedPreferences("recomp_browser",0).getStringSet("favorites",Collections.emptySet()).contains("zelda"));
+        findDescriptionPrefix(page,"Select build.").performClick();
+        android.app.AlertDialog builds=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();builds.getListView().performItemClick(null,1,1);idle(page);
+        assertTrue(allText(page).contains("Second files"));assertFalse(allText(page).contains("First files"));
+        assertNotNull(findText(page,"Second build description"));assertTrue(allText(page).contains("other/second"));
+        assertTrue(allText(page).contains("99"));details.dismiss();
+        findDescriptionPrefix(root,"Favorites").performClick();idle(root);assertEquals(1,cards(root).size());
+        activity.navigate("Home");activity.navigate("Recomps");root=activity.findViewById(android.R.id.content);idle(root);
+        assertEquals(1,cards(root).size());assertTrue(cards(root).get(0).getContentDescription().toString().startsWith("Zelda,"));
+        activity.finish();
+    }
+    private View findDescriptionPrefix(View view,String prefix){
+        if(view.getContentDescription()!=null&&view.getContentDescription().toString().startsWith(prefix))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View found=findDescriptionPrefix(((ViewGroup)view).getChildAt(i),prefix);if(found!=null)return found;
+        }
+        return null;
+    }
+    private String allText(View view){
+        StringBuilder result=new StringBuilder();
+        if(view instanceof TextView)result.append(((TextView)view).getText()).append('\n');
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)result.append(allText(((ViewGroup)view).getChildAt(i)));
+        return result.toString();
+    }
+    private void chooseSort(View root,String choice){
+        findDescription(root,"Sort and filters").performClick();
+        android.app.AlertDialog filters=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        filters.getListView().performItemClick(null,2,2);
+        android.app.AlertDialog choices=org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        int index=Arrays.asList(RecompBrowse.SORTS).indexOf(choice);
+        choices.getListView().performItemClick(null,index,index);
+    }
+    private View findDescription(View view,String description){
+        if(description.equals(view.getContentDescription()))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View found=findDescription(((ViewGroup)view).getChildAt(i),description);if(found!=null)return found;
+        }
+        return null;
     }
     private Spinner findSpinner(View view,String purpose){
         if(view instanceof Spinner&&((Spinner)view).getPrompt()!=null&&((Spinner)view).getPrompt().toString().startsWith(purpose))return (Spinner)view;

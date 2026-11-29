@@ -98,3 +98,17 @@ mtime_ms = 1795912831303
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/3832199f-2f70-4b21-86b5-6171836faa95/9d17e7cb-2be6-45e2-ae38-eca312f91f38"
 storage_version_token = "1795912841042572"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "uUsNtUEjO9saXRYzumrt2"
+uri = "file://generated-artifacts/modport/Modport-0.8.0-debug.apk"
+type = "unspecified"
+title = "Modport 0.8.0 — Android APK"
+description = "Recompa Classic-style library and game pages, grouped builds, favorites, clear sorting, and the existing ROM tools and verified installer. Signed with the same key as the previous release."
+logical_id = "af45e1fe-3de9-462b-bbdb-3d4c0545f9c9"
+content_hash = "sha256:99c21084d66a90abb8af6565a5a086d7de155db2b25662754bfca39157abf024"
+size = 217694
+mtime_ms = 1795914837726
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:0ab0fd46-1dab-4b8f-bdff-97d2360b8faf/af45e1fe-3de9-462b-bbdb-3d4c0545f9c9/a986c280-e131-404f-89d7-ef47c0121bd5"
+storage_version_token = "1795914866162550"
+content_type = "application/octet-stream"

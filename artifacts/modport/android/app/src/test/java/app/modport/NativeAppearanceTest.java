@@ -25,7 +25,7 @@ public class NativeAppearanceTest {
     File output;
     @Before public void seed() throws Exception {
         context=RuntimeEnvironment.getApplication();
-        context.getSharedPreferences("recomp_browser",0).edit().clear().commit();
+        context.getSharedPreferences("recomp_browser",0).edit().clear().putString("sort","Name A–Z").commit();
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class,"SUPPORTED_ABIS",
                 new String[]{"arm64-v8a","armeabi-v7a"});
         Shadows.shadowOf(context.getPackageManager()).setApplicationIcon(context.getPackageName(),context.getDrawable(R.drawable.ic_modport));
@@ -101,8 +101,8 @@ public class NativeAppearanceTest {
             if(image.getHeight()>120&&image.getGlobalVisibleRect(bounds)&&bounds.height()>=image.getHeight()-4)visibleTile=true;
         }
         assertTrue("A complete artwork tile must be visible without scrolling",visibleTile);
-        TextView home=findText(root,"Home");assertNotNull(home);assertTrue(home.isFocusable());
-        assertTrue(home.requestFocusFromTouch());assertTrue(home.hasFocus());
+        View tools=findDescription(root,"Tools");assertNotNull(tools);assertTrue(tools.isFocusable());
+        assertTrue(tools.requestFocusFromTouch());assertTrue(tools.hasFocus());
         activity.navigate("Home");activity.finish();
     }
     @Test public void installedGameTilesKeepTheirAppIconsAndLaunchActions() throws Exception {
@@ -129,8 +129,36 @@ public class NativeAppearanceTest {
         assertNotNull(findText(root,"Open"));assertNull(findText(root,"Mods"));
         activity.finish();
     }
+    @Test public void gameDetailsUseAFullWindowAndKeepInstallAndRequirementsVisible() throws Exception {
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View card=findCard(activity.findViewById(android.R.id.content));assertNotNull(card);card.performClick();
+        android.app.Dialog details=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull(details);assertEquals(-1,details.getWindow().getAttributes().width);
+        View root=details.getWindow().getDecorView();
+        render(root,"details-landscape",1920,1080);
+        assertNotNull(findText(root,"Requirements"));assertNotNull(findText(root,"Project page"));
+        assertNotNull(findDescription(root,"Back to library"));details.dismiss();activity.finish();
+    }
+    @Test public void lightLibraryUsesALightBackdropTint() throws Exception {
+        store.state.put("appearance","light");store.save();
+        MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        View shade=activity.findViewById(android.R.id.content).findViewWithTag("libraryTint");
+        assertNotNull(shade);
+        int tint=((android.graphics.drawable.ColorDrawable)shade.getBackground()).getColor();
+        assertTrue(Color.luminance(tint)>.6);activity.finish();
+    }
+    private View findCard(View view){
+        if(view.getContentDescription()!=null&&view.getContentDescription().toString().endsWith("details and download"))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View card=findCard(((ViewGroup)view).getChildAt(i));if(card!=null)return card;
+        }
+        return null;
+    }
     private void render(MainActivity activity,String name,int width,int height) throws Exception {
-        View root=activity.findViewById(android.R.id.content);layout(root,width,height);
+        render(activity.findViewById(android.R.id.content),name,width,height);
+    }
+    private void render(View root,String name,int width,int height) throws Exception {
+        layout(root,width,height);
         // Artwork is asynchronous; drain completed cache decodes without waiting on network.
         Thread.sleep(200);Shadows.shadowOf(Looper.getMainLooper()).idle();layout(root,width,height);
         Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);root.draw(new Canvas(bitmap));
@@ -143,6 +171,13 @@ public class NativeAppearanceTest {
     private static void layout(View root,int width,int height){
         root.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
         root.layout(0,0,width,height);
+    }
+    private View findDescription(View view,String description){
+        if(description.equals(view.getContentDescription()))return view;
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++){
+            View match=findDescription(((ViewGroup)view).getChildAt(i),description);if(match!=null)return match;
+        }
+        return null;
     }
     private void findImages(View view,List<ImageView> images){
         if(view instanceof ImageView)images.add((ImageView)view);

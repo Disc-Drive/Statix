@@ -71,6 +71,7 @@ public class EmulationTest {
     }
     @Test public void homeAndDashboardChoicesFocusOnEmulationNotMods() throws Exception {
         MainActivity activity=Robolectric.buildActivity(MainActivity.class).setup().get();
+        activity.navigate("Home");
         View root=activity.findViewById(android.R.id.content);
         assertNull(findText(root,"Mod library"));assertNull(findText(root,"Catalog sources"));
         assertNotNull(findText(root,"Manage emulators"));assertNotNull(findText(root,"Downloads"));

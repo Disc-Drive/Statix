@@ -50,9 +50,10 @@ A native Android frontend for recomps and emulation on gaming handhelds.
 
 - Show app icons beside app names.
 - Keep app text concise and natural. Do not show routine scan safety explanations or success popups.
-- Visual redesigns must target the native APK, not the website or canvas mockups. The user wants an experience like DroidPorts and Recompa.
+- Visual redesigns must target the native APK, not the website or canvas mockups. Use Recompa's actual Classic screens as the baseline, not a blend of unrelated frontend designs.
 - Offer dark mode; default to dark with a saved light appearance option.
-- The user wants a premium, uncluttered feel like Recompa.
+- Keep Modport independent, not a Recompa fork. Match Recompa's actual Classic screens and interactions closely, not just its visual style.
+- Add targeted improvements to that baseline rather than repeatedly inventing a different design. The user cited optional driver selection as an example of a later addition.
 - Browsing needs clearly labeled selectors and genuine popularity/ratings, date, name, and device-requirements ordering. Unknown requirements must not be presented as tested compatibility.
 
 ## Gotchas

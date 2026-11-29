@@ -30,13 +30,32 @@ final class Artwork {
     static String source(JSONObject entry,String kind) {
         JSONObject art=entry.optJSONObject("art");
         if(art==null)return "";
-        String[] candidates="hero".equals(kind)?new String[]{"hero","cover","igdb_cover"}:
+        String[] candidates="logo".equals(kind)?new String[]{"logo"}:"hero".equals(kind)?new String[]{"hero","cover","igdb_cover"}:
                 new String[]{"cover","igdb_cover"};
         for(String candidate:candidates) {
             String url=art.optString(candidate,"");
             if(validUrl(url))return url;
         }
         return "";
+    }
+    private static final class MissingCover extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final String initial;
+        MissingCover(String name){
+            String title=name.trim();
+            initial=title.isEmpty()?"?":title.substring(0,title.offsetByCodePoints(0,1)).toUpperCase(Locale.ROOT);
+        }
+        @Override public void draw(android.graphics.Canvas canvas){
+            android.graphics.Rect bounds=getBounds();
+            paint.setColor(android.graphics.Color.rgb(24,31,44));canvas.drawRect(bounds,paint);
+            paint.setColor(android.graphics.Color.rgb(95,110,132));paint.setTextAlign(android.graphics.Paint.Align.CENTER);
+            paint.setTextSize(Math.min(bounds.width(),bounds.height())*0.34f);
+            paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+            canvas.drawText(initial,bounds.exactCenterX(),bounds.exactCenterY()-(paint.ascent()+paint.descent())/2,paint);
+        }
+        @Override public void setAlpha(int alpha){paint.setAlpha(alpha);}
+        @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);}
+        @Override public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
     }
     static boolean validUrl(String raw) {
         try {
@@ -50,8 +69,7 @@ final class Artwork {
     }
     static void bind(ImageView image,JSONObject entry,String kind) {
         String url=source(entry,kind);BINDINGS.put(image,url);
-        try{image.setImageDrawable(image.getContext().getPackageManager().getApplicationIcon(entry.optString("package")));}
-        catch(Exception unavailable){image.setImageDrawable(image.getContext().getPackageManager().getDefaultActivityIcon());}
+        image.setImageDrawable("logo".equals(kind)?null:new MissingCover(entry.optString("name","?")));
         image.setContentDescription(entry.optString("name","Game")+" artwork");
         if(url.isEmpty())return;
         Bitmap bitmap=MEMORY.get(url);

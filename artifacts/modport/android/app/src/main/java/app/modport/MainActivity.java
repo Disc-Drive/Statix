@@ -21,7 +21,7 @@ import java.util.concurrent.*;
 /** Native Android frontend; no web server or WebView required. */
 public final class MainActivity extends Activity {
     // A handheld-library palette: night-sky ink, smoked slate, and brass.
-    static final int NAVY = Color.rgb(13,19,26), ORANGE = Color.rgb(226,171,104),
+    static final int NAVY = Color.rgb(13,19,26), ORANGE = Color.rgb(255,126,58),
             WHITE = Color.rgb(239,235,222), LIME = Color.rgb(226,171,104);
     static int PAPER = Color.rgb(15,21,28), MUTED = Color.rgb(153,165,171),
             SURFACE = Color.rgb(27,36,45), INK = Color.rgb(235,235,226),
@@ -31,7 +31,8 @@ public final class MainActivity extends Activity {
     private ModStore store;
     private RecompAutoInstaller autoInstaller;
     private LinearLayout screen, content, catalogList;
-    private String tab = "Home", query = "", filter = "all", packageFilter = "", pendingModId = "";
+    private String tab = "Recomps", query = "", filter = "all", packageFilter = "", pendingModId = "";
+    private boolean hasResumed;
     private boolean busy = false, showAllApps = false, recompLoadAttempted = false;
     private final ArrayList<Game> games = new ArrayList<>();
     private AlertDialog progress;
@@ -55,8 +56,8 @@ public final class MainActivity extends Activity {
         applyAppearance();
         if (saved != null) {
             pendingModId = saved.getString("pendingModId", "");
-            tab = saved.getString("tab", "Home");
-            if ("Browse".equals(tab) || "Library".equals(tab)) tab = "Home";
+            tab = saved.getString("tab", "Recomps");
+            if ("Browse".equals(tab) || "Library".equals(tab)) tab = "Recomps";
         }
         try {
             store = new ModStore(this);
@@ -78,7 +79,16 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if(hasResumed&&store!=null&&!busy){
+            loadGames();
+            if("Recomps".equals(tab))render();
+        }
+        hasResumed=true;
         if(autoInstaller!=null)autoInstaller.resume();
+    }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if(focused&&store!=null&&!busy)maybeRefreshRecomps();
     }
     @Override protected void onPause() {
         if(autoInstaller!=null)autoInstaller.pause();
@@ -98,7 +108,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if(busy)return;
-        if(!tab.equals("Home"))navigate("Home");else super.onBackPressed();
+        if(!tab.equals("Recomps"))navigate("Recomps");else super.onBackPressed();
     }
     @Override protected void onDestroy() {
         if(autoInstaller!=null)autoInstaller.close();
@@ -203,6 +213,14 @@ public final class MainActivity extends Activity {
                     insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
         });
+        if("Recomps".equals(tab)){
+            content=column();
+            screen.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+            setContentView(screen);screen.requestApplyInsets();
+            new RecompScreen(this,store).render(content);
+            maybeRefreshRecomps();
+            return;
+        }
         LinearLayout header=row(); header.setPadding(dp(18),dp(2),dp(16),dp(2)); header.setBackgroundColor(NAVY);
         LinearLayout brand=AppIcons.row(this,"MODPORT",getPackageName(),19,WHITE);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
@@ -257,7 +275,7 @@ public final class MainActivity extends Activity {
         maybeRefreshRecomps();
     }
     private void maybeRefreshRecomps() {
-        if(!"Recomps".equals(tab)||recompLoadAttempted||store==null)return;
+        if(!"Recomps".equals(tab)||recompLoadAttempted||store==null||busy||!hasWindowFocus())return;
         recompLoadAttempted=true;
         JSONArray entries=store.recomps();
         boolean allLackArtwork=true;
@@ -266,7 +284,7 @@ public final class MainActivity extends Activity {
             if(entry!=null&&entry.optJSONObject("art")!=null){allLackArtwork=false;break;}
         }
         JSONObject first=entries.optJSONObject(0);
-        boolean lacksBrowseData=first!=null&&!first.has("downloads");
+        boolean lacksBrowseData=first!=null&&(!first.has("downloads")||!first.has("addedAt"));
         if(entries.length()==0||allLackArtwork||lacksBrowseData)RecompScreen.refresh(this,store);
     }
     void navigate(String destination) {
@@ -274,6 +292,11 @@ public final class MainActivity extends Activity {
     }
     void setTab(String destination) {tab=destination;}
     String currentTab() {return tab;}
+    Set<String> installedPackages() {
+        Set<String> packages=new HashSet<>();
+        for(Game game:games)packages.add(game.pkg);
+        return packages;
+    }
     boolean isWorking() {return busy;}
     void showError(String error) {message("Could not complete",error);}
     int gameCount() {int count=0;for(Game g:games)if(g.game)count++;return count;}
@@ -431,7 +454,7 @@ public final class MainActivity extends Activity {
         content.addView(button("Manage emulators",false,()->navigate("Emulators")));
         content.addView(button("Previous mod library & receipts",false,()->navigate("Library")));
         note(content,"Your data","Clearing app data removes saved folders, downloads and preferences. ROM files remain in their original locations.");
-        content.addView(text("Modport 0.7.0\n"+Build.MANUFACTURER+" "+Build.MODEL+
+        content.addView(text("Modport 0.8.0\nCatalog: Recompa\n"+Build.MANUFACTURER+" "+Build.MODEL+
                 "\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")",12,MUTED));
     }
     Spinner spinner(List<String> items) {
