@@ -1,6 +1,8 @@
 # Statix
 
-A native Android frontend for recomps and emulation on gaming handhelds.
+A native Android frontend for recomps on gaming handhelds.
+
+- **Product focus:** The primary thing is recomps. Keep public descriptions, headlines, feature summaries and release notes focused on browsing, downloading and launching recomps rather than emulation.
 
 ## Run & Operate
 

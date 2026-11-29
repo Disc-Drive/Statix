@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108" role="img" aria-label="Statix">
+  <rect width="108" height="108" rx="24" fill="#101820"/>
+  <path fill="#FF813E" d="M31 27h47v14H44v8h22v13H31a9 9 0 0 1-9-9V36a9 9 0 0 1 9-9Z"/>
+  <path fill="#F1EFE5" d="M42 46h35a9 9 0 0 1 9 9v17a9 9 0 0 1-9 9H30V67h34v-8H42Z"/>
+  <path fill="#FF813E" d="M20 68h6v6h-6Zm62-34h6v6h-6Z"/>
+</svg>
