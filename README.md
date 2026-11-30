@@ -8,8 +8,8 @@
 <p align="center">Browse recomp catalogs, download new releases, and launch your installed games.</p>
 
 <p align="center">
-  <a href="https://github.com/Disc-Drive/Statix/releases/download/v0.8.14/Statix.apk">
-    <img src="https://img.shields.io/badge/Download_APK-v0.8.14-FF813E?style=for-the-badge&amp;logo=android&amp;logoColor=F1EFE5" alt="Download Statix 0.8.14 APK">
+  <a href="https://github.com/Disc-Drive/Statix/releases/latest/download/Statix.apk">
+    <img src="https://img.shields.io/badge/Download_APK-v0.8.15-FF813E?style=for-the-badge&amp;logo=android&amp;logoColor=F1EFE5" alt="Download Statix 0.8.15 APK">
   </a>
 </p>
 <p align="center">
@@ -36,7 +36,7 @@ L1 and R1 switch between pages.
 
 ## Install
 
-1. [Download Statix 0.8.14](https://github.com/Disc-Drive/Statix/releases/download/v0.8.14/Statix.apk) on your android handheld.
+1. [Download Statix](https://github.com/Disc-Drive/Statix/releases/latest/download/Statix.apk) on your Android handheld.
 2. Open the APK and allow your browser or file manager to install apps if Android asks.
 3. Install Statix
 
